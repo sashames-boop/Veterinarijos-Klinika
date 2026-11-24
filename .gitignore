@@ -28,3 +28,11 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Environment files ###
+.env
+../.env
+.env.*
+!.env.example
+
+/target/
