@@ -67,4 +67,86 @@ public class AccountController {
     public void deleteClient(@PathVariable("id") Integer id) {
         service.deleteClient(id);
     }
+
+    //VET------------------------------------------------------------------------------------------------------------
+    @GetMapping("/vets")
+    public List<AccountResponse> getVets(@RequestParam(name = "name", defaultValue = "") String name) {
+        return service.getVets(name);
+    }
+    @GetMapping("/vets/{id}")
+    public AccountResponse getVet(@PathVariable("id") Integer id) {
+        return service.getVet(id);
+    }
+    @PostMapping("/vets")
+    public ResponseEntity<AccountResponse> createVet(@Valid @RequestBody CreateSpecialistRequest request) {
+        AccountResponse response = service.createVet(request);
+        return ResponseEntity.created(URI.create("/api/vets/" + response.id())).body(response);
+    }
+    @PutMapping("/vets/{id}")
+    public AccountResponse updateVet(@PathVariable("id") Integer id, @Valid @RequestBody UpdateAccountRequest request) {
+        return service.updateVet(id, request);
+    }
+    @DeleteMapping("/vets/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteVet(@PathVariable("id") Integer id) {
+        service.deleteVet(id);
+    }
+
+    //GROOMER--------------------------------------------------------------------------------------------------------
+    @GetMapping("/groomers")
+    public List<AccountResponse> getGroomers(@RequestParam(name = "name", defaultValue = "") String name) {
+        return service.getGroomers(name);
+    }
+    @GetMapping("/groomers/{id}")
+    public AccountResponse getGroomer(@PathVariable("id") Integer id) {
+        return service.getGroomer(id);
+    }
+    @PostMapping("/groomers")
+    public ResponseEntity<AccountResponse> createGroomer(@Valid @RequestBody CreateSpecialistRequest request) {
+        AccountResponse response = service.createGroomer(request);
+        return ResponseEntity.created(URI.create("/api/groomers/" + response.id())).body(response);
+    }
+    @PutMapping("/groomers/{id}")
+    public AccountResponse updateGroomer(@PathVariable("id") Integer id, @Valid @RequestBody UpdateAccountRequest request) {
+        return service.updateGroomer(id, request);
+    }
+    @DeleteMapping("/groomers/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteGroomer(@PathVariable("id") Integer id) {
+        service.deleteGroomer(id);
+    }
+
+    //ADMIN----------------------------------------------------------------------------------------------------------
+    @GetMapping("/admins")
+    public List<AccountResponse> getAdmins(@RequestParam(name = "name", defaultValue = "") String name) {
+        return service.getAdmins(name);
+    }
+    @GetMapping("/admins/{id}")
+    public AccountResponse getAdmin(@PathVariable("id") Integer id) {
+        return service.getAdmin(id);
+    }
+    @PostMapping("/admins")
+    public ResponseEntity<AccountResponse> createAdmin(@Valid @RequestBody CreateAdminRequest request) {
+        AccountResponse response = service.createAdmin(request);
+        return ResponseEntity.created(URI.create("/api/admins/" + response.id())).body(response);
+    }
+    @PutMapping("/admins/{id}")
+    public AccountResponse updateAdmin(@PathVariable("id") Integer id, @Valid @RequestBody UpdateAccountRequest request) {
+        return service.updateAdmin(id, request);
+    }
+    @DeleteMapping("/admins/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAdmin(@PathVariable("id") Integer id) {
+        service.deleteAdmin(id);
+    }
+
+    @PatchMapping("/users/{id}/blocked")
+    public AccountResponse updateUserBlocked(@PathVariable("id") Integer id, @Valid @RequestBody UpdateBlockedRequest request) {
+        return service.updateUserBlocked(id, request);
+    }
+
+    @GetMapping("/account-types")
+    public List<AccountType> getAccountTypes() {
+        return List.of(AccountType.values());
+    }
 }

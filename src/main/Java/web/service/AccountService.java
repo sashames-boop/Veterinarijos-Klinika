@@ -2,8 +2,6 @@ package web.service;
 
 
 import models.*;
-import org.hibernate.usertype.UserType;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +9,9 @@ import org.springframework.web.server.ResponseStatusException;
 import web.dto.AccountDTOs.*;
 import web.repository.ClientRepository;
 import web.repository.UserRepository;
+import web.repository.VetRepository;
+import web.repository.GroomerRepository;
+import web.repository.AdminRepository;
 
 import java.util.List;
 
@@ -19,10 +20,17 @@ import java.util.List;
 public class AccountService {
     private final UserRepository users;
     private final ClientRepository clients;
+    private final VetRepository vets;
+    private final GroomerRepository groomers;
+    private final AdminRepository admins;
 
-    public AccountService(UserRepository users, ClientRepository clients) {
+    public AccountService(UserRepository users, ClientRepository clients, VetRepository vets,
+                          GroomerRepository groomers, AdminRepository admins) {
         this.users = users;
         this.clients = clients;
+        this.vets = vets;
+        this.groomers = groomers;
+        this.admins = admins;
     }
 
     public List<AccountResponse> getUsers(String name) {
@@ -42,6 +50,27 @@ public class AccountService {
     public AccountResponse getClient(Integer id) {
         return toResponse(requireClient(id));
     }
+
+    public List<AccountResponse> getVets(String name) {
+        List<Vet> result = name == null || name.isBlank() ? vets.findAll() : vets.findByNameContainingIgnoreCase(name);
+        return result.stream().map(this::toResponse).toList();
+    }
+
+    public List<AccountResponse> getGroomers(String name) {
+        List<Groomer> result = name == null || name.isBlank() ? groomers.findAll() : groomers.findByNameContainingIgnoreCase(name);
+        return result.stream().map(this::toResponse).toList();
+    }
+
+    public List<AccountResponse> getAdmins(String name) {
+        List<Admin> result = name == null || name.isBlank() ? admins.findAll() : admins.findByNameContainingIgnoreCase(name);
+        return result.stream().map(this::toResponse).toList();
+    }
+
+    public AccountResponse getVet(Integer id) { return toResponse(requireVet(id)); }
+
+    public AccountResponse getGroomer(Integer id) { return toResponse(requireGroomer(id)); }
+
+    public AccountResponse getAdmin(Integer id) { return toResponse(requireAdmin(id)); }
 
 
     //CREATE USER ------------------------------------------------------------------------------------------
@@ -67,6 +96,25 @@ public class AccountService {
                 request.password(), request.email(), null));
     }
 
+    //CREATE SPECIALISTS AND ADMIN -------------------------------------------------------------------------
+    @Transactional
+    public AccountResponse createVet(CreateSpecialistRequest request) {
+        return createUser(new CreateUserRequest(AccountType.VET, request.name(), request.phone(), request.username(),
+                request.password(), null, request.specialization()));
+    }
+
+    @Transactional
+    public AccountResponse createGroomer(CreateSpecialistRequest request) {
+        return createUser(new CreateUserRequest(AccountType.GROOMER, request.name(), request.phone(), request.username(),
+                request.password(), null, request.specialization()));
+    }
+
+    @Transactional
+    public AccountResponse createAdmin(CreateAdminRequest request) {
+        return createUser(new CreateUserRequest(AccountType.ADMIN, request.name(), request.phone(), request.username(),
+                request.password(), null, null));
+    }
+
 
     //UPDATE USER ------------------------------------------------------------------------------------------
     @Transactional
@@ -84,6 +132,34 @@ public class AccountService {
         return toResponse(users.saveAndFlush(client));
     }
 
+    @Transactional
+    public AccountResponse updateVet(Integer id, UpdateAccountRequest request) {
+        Vet vet = requireVet(id);
+        apply(vet, request);
+        return toResponse(users.saveAndFlush(vet));
+    }
+
+    @Transactional
+    public AccountResponse updateGroomer(Integer id, UpdateAccountRequest request) {
+        Groomer groomer = requireGroomer(id);
+        apply(groomer, request);
+        return toResponse(users.saveAndFlush(groomer));
+    }
+
+    @Transactional
+    public AccountResponse updateAdmin(Integer id, UpdateAccountRequest request) {
+        Admin admin = requireAdmin(id);
+        apply(admin, request);
+        return toResponse(users.saveAndFlush(admin));
+    }
+
+    @Transactional
+    public AccountResponse updateUserBlocked(Integer id, UpdateBlockedRequest request) {
+        User user = requireUser(id);
+        user.setBlocked(request.blocked());
+        return toResponse(users.saveAndFlush(user));
+    }
+
     //DELETE USER ------------------------------------------------------------------------------------------
     @Transactional
     public void deleteUser(Integer id) { delete(requireUser(id)); }
@@ -91,6 +167,15 @@ public class AccountService {
     //DELETE CLIENT ------------------------------------------------------------------------------------------
     @Transactional
     public void deleteClient(Integer id) { delete(requireClient(id)); }
+
+    @Transactional
+    public void deleteVet(Integer id) { delete(requireVet(id)); }
+
+    @Transactional
+    public void deleteGroomer(Integer id) { delete(requireGroomer(id)); }
+
+    @Transactional
+    public void deleteAdmin(Integer id) { delete(requireAdmin(id)); }
 
     private User requireUser(Integer id) {
         return users.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
@@ -102,6 +187,30 @@ public class AccountService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found");
         }
         return client;
+    }
+
+    private Vet requireVet(Integer id) {
+        User user = requireUser(id);
+        if (!(user instanceof Vet vet)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vet not found");
+        }
+        return vet;
+    }
+
+    private Groomer requireGroomer(Integer id) {
+        User user = requireUser(id);
+        if (!(user instanceof Groomer groomer)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Groomer not found");
+        }
+        return groomer;
+    }
+
+    private Admin requireAdmin(Integer id) {
+        User user = requireUser(id);
+        if (!(user instanceof Admin admin)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found");
+        }
+        return admin;
     }
 
     private void apply(User user, UpdateAccountRequest request) {
