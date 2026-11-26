@@ -1,0 +1,202 @@
+# Paleisk web.VetWebApp. Visi keliai prasideda /api.
+# POST sukuria irasus tikroje DB. Kiekviena uzklausa vykdyk atskirai.
+# Po POST nukopijuok atsakymo id i atitinkama kintamaji zemiau.
+# ID 0 yra vietos rezervavimas, o ne egzistuojancio iraso pavyzdys.
+# DELETE vykdyk tik su savo sukurtais bandomaisiais irasais.
+@baseUrl = http://localhost:8080/api
+@clientId = 0
+@vetId = 0
+@groomerId = 0
+@adminId = 0
+@petId = 0
+@registrationId = 0
+@incidentId = 0
+
+### Serveris
+GET {{baseUrl}}/health
+
+### Kliento kurimas: 201, atsakyme id -> clientId
+POST {{baseUrl}}/clients
+Content-Type: application/json
+
+{"name":"API Klientas","phone":"+37060000001","username":"api_client_demo","password":"Testas123!","email":"api@example.com"}
+
+### Vartotoju ir klientu sarasai bei filtravimas
+GET {{baseUrl}}/users?name=API
+
+###
+GET {{baseUrl}}/clients/{{clientId}}
+
+### Veterinaro kurimas: id -> vetId (tipo lauko nereikia)
+POST {{baseUrl}}/vets
+Content-Type: application/json
+
+{"name":"API Veterinaras","phone":"+37060000002","username":"api_vet_demo","password":"Testas123!","specialization":"Chirurgija"}
+
+### Veterinaru sarasas ir paieska
+GET {{baseUrl}}/vets?name=API
+
+### Vienas veterinaras
+GET {{baseUrl}}/vets/{{vetId}}
+
+### Veterinaro redagavimas
+PUT {{baseUrl}}/vets/{{vetId}}
+Content-Type: application/json
+
+{"name":"API Veterinaras","phone":"+37060000002","username":"api_vet_demo","specialization":"Dermatologija"}
+
+### Kirpejo kurimas: id -> groomerId
+POST {{baseUrl}}/groomers
+Content-Type: application/json
+
+{"name":"API Kirpejas","phone":"+37060000003","username":"api_groomer_demo","password":"Testas123!","specialization":"Sunys"}
+
+###
+GET {{baseUrl}}/groomers?name=API
+
+###
+GET {{baseUrl}}/groomers/{{groomerId}}
+
+###
+PUT {{baseUrl}}/groomers/{{groomerId}}
+Content-Type: application/json
+
+{"name":"API Kirpejas","phone":"+37060000003","username":"api_groomer_demo","specialization":"Kates"}
+
+### Administratoriaus kurimas: id -> adminId
+POST {{baseUrl}}/admins
+Content-Type: application/json
+
+{"name":"API Administratorius","phone":"+37060000004","username":"api_admin_demo","password":"Testas123!"}
+
+###
+GET {{baseUrl}}/admins?name=API
+
+###
+GET {{baseUrl}}/admins/{{adminId}}
+
+###
+PUT {{baseUrl}}/admins/{{adminId}}
+Content-Type: application/json
+
+{"name":"API Admin Pakeistas","phone":"+37060000004","username":"api_admin_demo"}
+
+### Paskyros blokavimas / atblokavimas (galioja visiems vartotoju tipams)
+PATCH {{baseUrl}}/users/{{clientId}}/blocked
+Content-Type: application/json
+
+{"blocked":false}
+
+### Galimos augintiniu rusys
+GET {{baseUrl}}/pet-types
+
+### Augintinio kurimas: id -> petId. ownerId galima praleisti kuriant nepriskirta augintini.
+POST {{baseUrl}}/pets
+Content-Type: application/json
+
+{"name":"API Reksas","type":"DOG","age":3,"weight":12.5,"ownerId":{{clientId}}}
+
+### Augintiniu filtrai gali buti naudojami kartu
+GET {{baseUrl}}/pets?name=Reksas&ownerId={{clientId}}
+
+###
+GET {{baseUrl}}/pets/{{petId}}
+
+### Redagavimas nekeicia savininko
+PUT {{baseUrl}}/pets/{{petId}}
+Content-Type: application/json
+
+{"name":"API Reksas","type":"DOG","age":4,"weight":13.2}
+
+### Priskyrimas savininkui. Esamo savininko pakeisti kitu negalima.
+PUT {{baseUrl}}/pets/{{petId}}/owner
+Content-Type: application/json
+
+{"ownerId":{{clientId}}}
+
+### Kliento augintiniai
+GET {{baseUrl}}/clients/{{clientId}}/pets
+
+### Registracijos kurimas: id -> registrationId. specialistId = vetId arba groomerId.
+# Klientas nustatomas pagal augintinio savininka. Blokuoti dalyviai nepriimami.
+POST {{baseUrl}}/registrations
+Content-Type: application/json
+
+{"petId":{{petId}},"specialistId":{{vetId}},"date":"2026-12-10","time":"14:30"}
+
+### Registraciju filtrai: name yra augintinio vardas; visi filtrai neprivalomi
+GET {{baseUrl}}/registrations?name=Reksas&clientId={{clientId}}&specialistId={{vetId}}
+
+###
+GET {{baseUrl}}/registrations/{{registrationId}}
+
+### Redaguojama data ir laikas, kaip desktop programoje
+PUT {{baseUrl}}/registrations/{{registrationId}}
+Content-Type: application/json
+
+{"date":"2026-12-11","time":"15:00"}
+
+### Patvirtinimas
+POST {{baseUrl}}/registrations/{{registrationId}}/confirm
+
+### Atsaukimas. Po jo pakartotinis confirm grazins 400.
+POST {{baseUrl}}/registrations/{{registrationId}}/cancel
+
+### Susietu objektu registracijos
+GET {{baseUrl}}/clients/{{clientId}}/registrations
+
+###
+GET {{baseUrl}}/pets/{{petId}}/registrations
+
+###
+GET {{baseUrl}}/vets/{{vetId}}/registrations
+
+###
+GET {{baseUrl}}/groomers/{{groomerId}}/registrations
+
+### Incidento kurimas: id -> incidentId. Datas nustato serveris.
+POST {{baseUrl}}/incidents
+Content-Type: application/json
+
+{"comment":"Augintinis atsisake maisto.","status":"CREATED"}
+
+### Incidentu paieska ir busenos filtras
+GET {{baseUrl}}/incidents?comment=maisto&status=CREATED
+
+###
+GET {{baseUrl}}/incidents/{{incidentId}}
+
+### Redaguojant pradzios data islieka; pakeitimo data atnaujinama
+PUT {{baseUrl}}/incidents/{{incidentId}}
+Content-Type: application/json
+
+{"comment":"Problema issisprende.","status":"RESOLVED"}
+
+### Galimos busenos ir paskyru tipai
+GET {{baseUrl}}/incident-statuses
+
+###
+GET {{baseUrl}}/account-types
+
+### Bandomuju irasu salinimas: pirmiausia registracija, tada augintinis, tada paskyros.
+# Sekmingas DELETE grazina 204 be JSON. Po jo GET turi grazinti 404.
+# Paskyros su augintiniais / registracijomis ir augintiniai su registracijomis nesalinami (400).
+DELETE {{baseUrl}}/registrations/{{registrationId}}
+
+###
+DELETE {{baseUrl}}/pets/{{petId}}
+
+###
+DELETE {{baseUrl}}/incidents/{{incidentId}}
+
+###
+DELETE {{baseUrl}}/vets/{{vetId}}
+
+###
+DELETE {{baseUrl}}/groomers/{{groomerId}}
+
+###
+DELETE {{baseUrl}}/admins/{{adminId}}
+
+###
+DELETE {{baseUrl}}/clients/{{clientId}}
