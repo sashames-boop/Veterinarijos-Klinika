@@ -8,7 +8,6 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import models.Client;
 import hibernate.CustomHibernate;
 
 public class MainApp extends Application {
@@ -22,19 +21,6 @@ public class MainApp extends Application {
 
         entityManagerFactory = Persistence.createEntityManagerFactory("Veterinarija");
         custom = new CustomHibernate(entityManagerFactory);
-
-        Client testClient = new Client("Jonas Jonaitis",
-                "+37060000000",
-                "jonas@email.com",
-                "jonas123",
-                "12345"
-        );
-        if(custom.getUserByUsername(testClient.getUsername()) == null) {
-            custom.create(testClient);
-        }
-
-//        DuomBaze.getClients().add(testClient);
-//        DuomBaze.getUsers().add(testClient);
 
 
         FXMLLoader fxmlLoader = new FXMLLoader(MainApp.class.getResource("/veterinarija/login-form.fxml"));
