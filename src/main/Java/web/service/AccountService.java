@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import security.Passwords;
 import web.dto.AccountDTOs.*;
 import web.repository.ClientRepository;
 import web.repository.UserRepository;
@@ -83,7 +84,7 @@ public class AccountService {
             case ADMIN -> new Admin();
         };
         apply(user, new UpdateAccountRequest(request.name(), request.phone(), request.username(), request.email(),
-                request.specialization()));user.setPassword(request.password());
+                request.specialization()));user.setPassword(Passwords.hash(request.password()));
 
         return toResponse(users.saveAndFlush(user));
     }

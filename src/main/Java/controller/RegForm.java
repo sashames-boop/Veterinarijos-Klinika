@@ -11,6 +11,7 @@ import models.Client;
 import models.Groomer;
 import models.User;
 import models.Vet;
+import security.Passwords;
 
 import java.io.IOException;
 
@@ -149,7 +150,7 @@ public class RegForm {
 
 
             user.setUsername(username);
-            user.setPassword(password);
+            user.setPassword(Passwords.hash(password));
             user.setPhone(phone);
             user.setName(name);
 

@@ -11,6 +11,8 @@ import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import main.MainApp;
 import models.*;
+import security.Passwords;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -147,7 +149,7 @@ public class UsersController {
             String email = emailField.getText();
             String phone = phoneField.getText();
             String username = usernameField.getText().trim();
-            String password = passwordField.getText().trim();
+            String password = passwordField.getText();
 
             if (name.isEmpty()) {
                 throw new IllegalArgumentException("Name cannot be empty.");
@@ -189,7 +191,7 @@ public class UsersController {
                 throw new IllegalArgumentException("Could not check the username. Check database connection.", e);
             }
 
-            return new Client(name, phone, email, username, password);
+            return new Client(name, phone, email, username, Passwords.hash(password));
         });
 
         Optional<Client> result = dialog.showAndWait();
@@ -292,7 +294,7 @@ public class UsersController {
                 throw new IllegalArgumentException("Could not check the username. Check database connection.", e);
             }
 
-            return factory.create(name, phone, username, password, specialization);
+            return factory.create(name, phone, username, Passwords.hash(password), specialization);
         });
 
         Optional<T> result = dialog.showAndWait();

@@ -23,7 +23,7 @@ public class LoginForm {
     @FXML
     public void validateLogin() throws IOException {
         String username = usernameField.getText().trim();
-        String password = passwordField.getText().trim();
+        String password = passwordField.getText();
         LoginStatus status;
         User user = null;
 

@@ -9,6 +9,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import models.*;
+import security.Passwords;
 
 import java.util.Collections;
 import java.util.List;
@@ -18,30 +19,14 @@ public class CustomHibernate extends GenericHibernate {
         super(entityManagerFactory);
     }
 
-
     public User getUserByCredentials(String login, String password) {
-        EntityManager entityManager = entityManagerFactory.createEntityManager();
-        try {
-            //Man sitos klases reik, kad susilipdyciau salygas or(), and() ... metodu forma
-            CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-            CriteriaQuery<User> query = cb.createQuery(User.class);
-            Root<User> root = query.from(User.class);
-
-            query.select(root).where(
-                    cb.and(
-                            cb.equal(root.get("username"), login),
-                            cb.equal(root.get("password"), password))
-            );
-
-            TypedQuery<User> q = entityManager.createQuery(query);
-            return q.getSingleResult();
-        } catch (NoResultException e) {
+        User user = getUserByUsername(login);
+        if (user == null || user.isBlocked()) {
             return null;
-        } finally {
-            //Sito reikia ir likusiuose metoduose
-            if (entityManager != null) entityManager.close();
         }
+        return Passwords.matches(password, user.getPassword()) ? user : null;
     }
+
 
     public static User getUserByUsername(String username) {
         EntityManager entityManager = entityManagerFactory.createEntityManager();
@@ -64,13 +49,13 @@ public class CustomHibernate extends GenericHibernate {
 
     public static LoginStatus validateLogin(String username, String password) {
         User currentUser = getUserByUsername(username);
-        if(currentUser == null) {
+        if (currentUser == null) {
             return LoginStatus.USER_NOT_FOUND;
         }
-        if(password == null || !password.equals(currentUser.getPassword())) {
+        if (!Passwords.matches(password, currentUser.getPassword())) {
             return LoginStatus.WRONG_PASSWORD;
         }
-        if(currentUser.isBlocked()) {
+        if (currentUser.isBlocked()) {
             return LoginStatus.BLOCKED;
         }
         return LoginStatus.SUCCESS;
