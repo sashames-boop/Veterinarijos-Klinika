@@ -82,6 +82,7 @@ public class AccountService {
             case VET -> new Vet();
             case GROOMER -> new Groomer();
             case ADMIN -> new Admin();
+            case MANAGER -> new Manager();
         };
         apply(user, new UpdateAccountRequest(request.name(), request.phone(), request.username(), request.email(),
                 request.specialization()));user.setPassword(Passwords.hash(request.password()));
@@ -271,6 +272,7 @@ public class AccountService {
                 : user instanceof Vet ? "VET"
                 : user instanceof Groomer ? "GROOMER"
                 : user instanceof Admin ? "ADMIN"
+                : user instanceof Manager ? "MANAGER"
                 : "USER";
 
         String email = user instanceof Client client ? client.getEmail() : null;

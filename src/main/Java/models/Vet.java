@@ -10,7 +10,9 @@ public class Vet extends User {
     private String specialization;
     @OneToMany(mappedBy = "vet")
     private List<Registration> registrations = new ArrayList<>();
-
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    private Company company;
 
     public Vet() {}
     public Vet(String name, String phone, String password, String specialization) {
@@ -44,6 +46,10 @@ public class Vet extends User {
 
 
     // Getteriai ir Setteriai
+
+    public Company getCompany() { return company; }
+    public void setCompany(Company company) { this.company = company; }
+
     public String getSpecialization() {
         return specialization;
     }

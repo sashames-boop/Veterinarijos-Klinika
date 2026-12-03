@@ -7,7 +7,7 @@ public class AccountDTOs {
 
     private AccountDTOs() {}
     public enum AccountType {
-        GROOMER, VET, ADMIN, CLIENT
+        GROOMER, VET, ADMIN, CLIENT, MANAGER
     }
 
     public record CreateUserRequest(@NotNull AccountType type, @NotBlank @Size(min = 3, max = 50) String name,

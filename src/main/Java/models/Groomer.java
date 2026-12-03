@@ -1,7 +1,6 @@
 package models;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +10,9 @@ public class Groomer extends User {
     protected String specialization;
     @OneToMany(mappedBy = "groomer")
     private List<Registration> registrations =  new ArrayList<>();
-
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    private Company company;
 
     public Groomer() {}
     public Groomer(String name, String phone, String password, String specialization) {
@@ -37,16 +38,18 @@ public class Groomer extends User {
         registrations.get(registrations.size() - 1).confirm();
     }
 
+    //Geteriai ir Setteriai
 
     public List<Registration> getRegistrations() {
         return registrations;
     }
 
-    //Geteriai ir Setteriai
+    public Company getCompany() { return company; }
+    public void setCompany(Company company) { this.company = company; }
+
     public String getSpecialization() {
         return specialization;
     }
-
     public void setSpecialization(String specialization) {
         this.specialization = specialization;
     }

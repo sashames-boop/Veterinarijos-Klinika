@@ -311,6 +311,8 @@ public class UsersController {
         });
     }
 
+    //VADOVO REGISTRACIJA
+
     //NAUDOTOJO REDAGAVIMAS
     @FXML
     public void openUserEdit(ActionEvent event) {
