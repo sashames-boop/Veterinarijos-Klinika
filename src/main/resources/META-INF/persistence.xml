@@ -13,6 +13,8 @@
     <class>models.Groomer</class>
     <class>models.Incident</class>
     <class>models.Admin</class>
+    <class>models.Manager</class>
+    <class>models.Company</class>
     <properties>
       <property name="jakarta.persistence.jdbc.driver"
                 value="com.mysql.cj.jdbc.Driver"/>
