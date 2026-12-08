@@ -4,6 +4,7 @@ package web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import models.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -41,6 +42,11 @@ public class AccountController {
         if (session != null) {
             session.invalidate();
         }
+    }
+
+    @GetMapping("/me")
+    public AccountResponse getCurrentUser(@RequestAttribute("currentUser") User user) {
+        return service.getUser(user.getId());
     }
 
     @GetMapping("/users")

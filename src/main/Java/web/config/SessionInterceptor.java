@@ -1,0 +1,74 @@
+package web.config;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import models.Admin;
+import models.User;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.HandlerInterceptor;
+import web.controller.AccountController;
+import web.controller.HealthController;
+import web.repository.UserRepository;
+
+//sesijos tikrinimas(naudotojo ID + blokavimas + teiese)
+@Component
+public class SessionInterceptor implements HandlerInterceptor {
+    private final UserRepository users;
+
+    public SessionInterceptor(UserRepository users) {
+        this.users = users;
+    }
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        if (!(handler instanceof HandlerMethod handlerMethod) || isPublic(handlerMethod)) {
+            return true;
+        }
+
+        HttpSession session = request.getSession(false);
+        Object userId = session == null ? null : session.getAttribute("userId");
+        if (!(userId instanceof Integer id)) {
+            if (session != null) {
+                session.invalidate();
+            }
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in.");
+        }
+
+        User user = users.findById(id).orElse(null);
+        if (user == null) {
+            session.invalidate();
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in again.");
+        }
+        if (user.isBlocked()) {
+            session.invalidate();
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is blocked.");
+        }
+
+        boolean ownAccount = handlerMethod.getBeanType() == AccountController.class
+                && handlerMethod.getMethod().getName().equals("getCurrentUser");
+
+        // Kitu roliu prieiga bus atveriama kartu su duomenu priklausymo patikromis.
+        if (!(user instanceof Admin) && !ownAccount) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission for this action.");
+        }
+
+        request.setAttribute("currentUser", user);
+        return true;
+    }
+
+    private boolean isPublic(HandlerMethod handlerMethod) {
+        if (handlerMethod.getBeanType() == HealthController.class) {
+            return true;
+        }
+        if (handlerMethod.getBeanType() != AccountController.class) {
+            return false;
+        }
+
+        String method = handlerMethod.getMethod().getName();
+        return method.equals("login") || method.equals("logout") || method.equals("createClient");
+    }
+}
