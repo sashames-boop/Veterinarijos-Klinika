@@ -136,7 +136,7 @@ public class CustomHibernate extends GenericHibernate {
             }
             Pet pet = petId == null ? null : em.find(Pet.class, petId);
             CareService service = serviceId == null ? null : em.find(CareService.class, serviceId, LockModeType.PESSIMISTIC_READ);
-            User specialist = specialistId == null ? null : em.find(User.class, specialistId, LockModeType.PESSIMISTIC_READ);
+            User specialist = specialistId == null ? null : em.find(User.class, specialistId, LockModeType.PESSIMISTIC_WRITE);
 
             if (pet == null || pet.getOwner() == null) {
                 throw new IllegalArgumentException("Choose a pet with an owner.");
@@ -170,6 +170,8 @@ public class CustomHibernate extends GenericHibernate {
                 throw new IllegalArgumentException("Specialist must be assigned to this service and company.");
             }
 
+            RegistrationAvailability.check(em, specialistId, date, time, service.getDurationMinutes(), null);
+
             Registration registration;
             if (specialist instanceof Vet vet) {
                 registration = new Registration(date, time, pet.getOwner(), pet, vet);
@@ -179,6 +181,41 @@ public class CustomHibernate extends GenericHibernate {
             registration.setService(service);
             registration.setPetSize(petSize);
             em.persist(registration);
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void updateRegistrationTime(Integer userId, Integer registrationId, String date, String time) {
+        try {
+            LocalDate.parse(date);
+            LocalTime.parse(time);
+        } catch (DateTimeParseException | NullPointerException e) {
+            throw new IllegalArgumentException("Enter a valid date and time.");
+        }
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            User user = userId == null ? null : em.find(User.class, userId);
+            if (!(user instanceof Admin) || user.isBlocked()) {
+                throw new SecurityException("Only an active admin can edit desktop registrations.");
+            }
+            Registration registration = registrationId == null ? null : em.find(Registration.class, registrationId);
+            if (registration == null) throw new IllegalArgumentException("Registration not found.");
+            User employee = registration.getVet() != null ? registration.getVet() : registration.getGroomer();
+            if (employee == null) throw new IllegalArgumentException("Registration has no specialist.");
+            em.lock(employee, LockModeType.PESSIMISTIC_WRITE);
+            em.refresh(registration, LockModeType.PESSIMISTIC_WRITE);
+            if (!registration.isCancelled()) {
+                RegistrationAvailability.check(em, employee.getId(), date, time,
+                        RegistrationAvailability.durationMinutes(registration), registrationId);
+            }
+            registration.setDate(date);
+            registration.setTime(time);
             em.getTransaction().commit();
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();

@@ -188,66 +188,45 @@ public class RegistrationsController {
     //REDAGUOTI REGISTRACIJA
     public void openRegistrationEdit(ActionEvent actionEvent) {
         Registration registration = regTable.getSelectionModel().getSelectedItem();
-        if(registration == null){
-            showMessage("Error", "Please select a registration!");
+        if (registration == null) {
+            showError("Selection required", "Select a registration first.");
             return;
         }
-
-        Dialog<Registration> dialog = new Dialog<>();
+        Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("Edit registration");
-
-        ButtonType saveButtonType = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(saveButtonType, ButtonType.CANCEL);
-
+        dialog.initOwner(regTable.getScene().getWindow());
+        ButtonType saveButton = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveButton, ButtonType.CANCEL);
         DatePicker dateField = new DatePicker(LocalDate.parse(registration.getDate()));
         TextField timeField = new TextField(registration.getTime());
         timeField.setPromptText("HH:mm");
-
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
-
-
         grid.addRow(0, new Label("Date:"), dateField);
         grid.addRow(1, new Label("Time:"), timeField);
         dialog.getDialogPane().setContent(grid);
 
-        dataValidation(dialog, saveButtonType, () -> {
-            if(dateField.getValue() == null){
-                throw new IllegalArgumentException("Please enter a valid date!");
-            }
-
-            LocalTime time;
+        dialog.getDialogPane().lookupButton(saveButton).addEventFilter(ActionEvent.ACTION, event -> {
             try {
-                time = LocalTime.parse(timeField.getText().trim());
+                if (dateField.getValue() == null) throw new IllegalArgumentException("Select a date.");
+                LocalTime time = LocalTime.parse(timeField.getText().trim());
+                custom.updateRegistrationTime(adminId, registration.getId(), dateField.getValue().toString(), time.toString());
             } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException("Enter a valid time!");
-            }
-
-            registration.setDate(dateField.getValue().toString());
-            registration.setTime(timeField.getText().trim());
-
-
-            return registration;
-        });
-
-
-        dialog.showAndWait().ifPresent(result -> {
-            try {
-                custom.update(result);
-                refreshRegistrations();
-
+                event.consume();
+                showError("Invalid data", "Enter a valid time (HH:mm).");
+            } catch (IllegalArgumentException e) {
+                event.consume();
+                showError("Cannot save registration", e.getMessage());
+            } catch (SecurityException e) {
+                event.consume();
+                showError("Access denied", e.getMessage());
             } catch (PersistenceException e) {
-                e.printStackTrace();
-                showMessage("Error", "Could not save the registration.");
-                return;
+                event.consume();
+                showError("Error", "Could not save registration.");
             }
-
-            refreshRegistrations();
-
-            showMessage("Success", "Registration edited successfully!");
         });
-
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == saveButton) refreshRegistrations();
     }
 
     //ISTRINTI REGISTRACIJA
