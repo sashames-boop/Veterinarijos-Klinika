@@ -6,10 +6,9 @@
 <?import javafx.scene.layout.*?>
 
 <VBox prefHeight="580" prefWidth="1020" spacing="10" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.MainForm">
-    <HBox alignment="CENTER_RIGHT" spacing="10">
-        <Button fx:id="logoutButton"
-                text="Sign out"
-                onAction="#logout" />
+    <HBox alignment="CENTER_LEFT" spacing="10">
+<!--        <Button text="Refresh" onAction="#refresh" />-->
+        <Button fx:id="logoutButton" text="Sign out" onAction="#logout" />
     </HBox>
 
     <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">

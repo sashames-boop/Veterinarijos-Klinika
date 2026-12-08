@@ -1,5 +1,7 @@
 package controller;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.event.ActionEvent;
@@ -10,14 +12,12 @@ import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import main.MainApp;
-import models.Company;
-import models.Manager;
-import models.Registration;
-import models.User;
+import models.*;
 
 import java.io.IOException;
 
 import static controller.DialogUtils.showError;
+import static main.MainApp.entityManagerFactory;
 
 public class ManagerForm {
     private Integer managerId;
@@ -42,6 +42,8 @@ public class ManagerForm {
     private TableColumn<User, String> employeeUsernameColumn;
     @FXML
     private TableColumn<User, String> employeeRoleColumn;
+    @FXML
+    private TableColumn<User, String> employeeSpecializationColumn;
     @FXML
     private TableView<Registration> registrationsTable;
     @FXML
@@ -85,6 +87,21 @@ public class ManagerForm {
         employeeRoleColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(
                         c.getValue().getClass().getSimpleName()));
+
+        employeeSpecializationColumn.setCellValueFactory(c -> {
+            User employee = c.getValue();
+            String specialization = null;
+
+            if (employee instanceof Vet vet) {
+                specialization = vet.getSpecialization();
+            } else if (employee instanceof Groomer groomer) {
+                specialization = groomer.getSpecialization();
+            }
+
+            return new ReadOnlyObjectWrapper<>(
+                    specialization == null || specialization.isBlank()
+                            ? "-" : specialization);
+        });
 
         companiesTable.getSelectionModel().selectedItemProperty()
                 .addListener((observable, oldCompany, newCompany) -> {
@@ -166,6 +183,23 @@ public class ManagerForm {
 
     @FXML
     private void openEmployeeRegistration() {
+        openEmployeeDialog(null);
+    }
+
+    @FXML
+    private void openEmployeeEdit() {
+        User employee = employeesTable.getSelectionModel().getSelectedItem();
+
+        if (employee == null) {
+            showError("Selection required", "Select an employee first.");
+            return;
+        }
+
+        openEmployeeDialog(employee);
+    }
+
+    private void openEmployeeDialog(User employeeForEdit) {
+        boolean editing = employeeForEdit != null;
         Company company = companiesTable.getSelectionModel().getSelectedItem();
 
         if (company == null) {
@@ -174,11 +208,11 @@ public class ManagerForm {
         }
 
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Create employee");
+        dialog.setTitle(editing ? "Edit employee" : "Create employee");
         dialog.setHeaderText("Company: " + company.getName());
         dialog.initOwner(companiesTable.getScene().getWindow());
 
-        ButtonType createButton = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
+        ButtonType createButton = new ButtonType(editing ? "Save" : "Create", ButtonBar.ButtonData.OK_DONE);
 
         dialog.getDialogPane().getButtonTypes().addAll(createButton, ButtonType.CANCEL);
 
@@ -199,6 +233,23 @@ public class ManagerForm {
         PasswordField confirmPasswordField = new PasswordField();
         confirmPasswordField.setPromptText("Repeat password");
 
+        if (editing) {
+            nameField.setText(employeeForEdit.getName());
+            phoneField.setText(employeeForEdit.getPhone());
+            usernameField.setText(employeeForEdit.getUsername());
+
+            if (employeeForEdit instanceof Vet vet) {
+                typeField.setValue("Vet");
+                specializationField.setText(vet.getSpecialization());
+
+            } else if (employeeForEdit instanceof Groomer groomer) {
+                typeField.setValue("Groomer");
+                specializationField.setText(groomer.getSpecialization());
+            }
+
+            typeField.setDisable(true);
+        }
+
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
@@ -208,11 +259,12 @@ public class ManagerForm {
         grid.addRow(2, new Label("Phone:"), phoneField);
         grid.addRow(3, new Label("Username:"), usernameField);
         grid.addRow(4, new Label("Specialization:"), specializationField);
-        grid.addRow(5, new Label("Password:"), passwordField);
-        grid.addRow(6, new Label("Confirm password:"), confirmPasswordField);
+        if (!editing) {
+            grid.addRow(5, new Label("Password:"), passwordField);
+            grid.addRow(6, new Label("Confirm password:"), confirmPasswordField);
+        }
 
         dialog.getDialogPane().setContent(grid);
-
         dialog.getDialogPane().lookupButton(createButton)
                 .addEventFilter(ActionEvent.ACTION, event -> {
                     try {
@@ -239,13 +291,16 @@ public class ManagerForm {
                             throw new IllegalArgumentException("Specialization must contain 1–255 characters.");
                         }
 
-                        if (!password.equals(confirmPasswordField.getText())) {
-                            throw new IllegalArgumentException("Passwords do not match.");
+                        if (editing) {
+                            MainApp.custom.updateManagerEmployee(managerId, company.getId(), employeeForEdit.getId(),
+                                    name, phone, username, specialization);
+                        } else {
+                            if (!password.equals(confirmPasswordField.getText())) {
+                                throw new IllegalArgumentException("Passwords do not match.");
+                            }
+                            MainApp.custom.createManagerEmployee(managerId, company.getId(), name, phone, username, password,
+                                    specialization, typeField.getValue());
                         }
-
-                        MainApp.custom.createManagerEmployee(managerId, company.getId(), name, phone, username, password,
-                                specialization, typeField.getValue());
-
                     } catch (IllegalArgumentException e) {
                         event.consume();
                         showError("Invalid data", e.getMessage());
@@ -256,14 +311,21 @@ public class ManagerForm {
 
                     } catch (PersistenceException e) {
                         event.consume();
-                        showError("Error", "Could not create employee. The username may already be in use.");
+                        showError("Error", "Could not save employee. The username may already be in use.");
                     }
                 });
 
         if (dialog.showAndWait().orElse(ButtonType.CANCEL) == createButton) {
             refreshEmployees();
+
+            if (editing) {
+                refreshRegistrations();
+            }
         }
     }
+
+
+
 
     public void setManager(Manager manager) {
         managerId = manager.getId();

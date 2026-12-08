@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static main.MainApp.entityManagerFactory;
+
 public class CustomHibernate extends GenericHibernate {
     public CustomHibernate(EntityManagerFactory entityManagerFactory) {
         super(entityManagerFactory);
@@ -387,6 +389,56 @@ public class CustomHibernate extends GenericHibernate {
             }
             throw e;
 
+        } finally {
+            em.close();
+        }
+    }
+
+    public void updateManagerEmployee(Integer managerId, Integer companyId, Integer employeeId, String name, String phone,
+                                      String username, String specialization) {
+        if (name == null || name.isBlank() || phone == null || phone.isBlank()
+                || username == null || username.isBlank()
+                || specialization == null || specialization.isBlank()) {
+            throw new IllegalArgumentException("All employee fields are required.");
+        }
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Company company = companyId == null ? null : em.find(Company.class, companyId, LockModeType.PESSIMISTIC_READ);
+            if (company == null) {
+                throw new SecurityException("Company access denied.");
+            }
+
+            checkManagerCompanyAccess(em, managerId, companyId);
+
+            User employee = employeeId == null ? null : em.find(User.class, employeeId, LockModeType.PESSIMISTIC_WRITE);
+            Company employeeCompany = null;
+
+            if (employee instanceof Vet vet) {
+                employeeCompany = vet.getCompany();
+            } else if (employee instanceof Groomer groomer) {
+                employeeCompany = groomer.getCompany();
+            }
+
+            if (employeeCompany == null || !employeeCompany.getId().equals(companyId)) {
+                throw new SecurityException("You cannot edit this employee.");
+            }
+
+            employee.setName(name.trim());
+            employee.setPhone(phone.trim());
+            employee.setUsername(username.trim());
+
+            if (employee instanceof Vet vet) {
+                vet.setSpecialization(specialization.trim());
+            } else if (employee instanceof Groomer groomer) {
+                groomer.setSpecialization(specialization.trim());
+            }
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
         } finally {
             em.close();
         }

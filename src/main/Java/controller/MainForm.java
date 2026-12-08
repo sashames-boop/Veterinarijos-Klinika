@@ -32,6 +32,15 @@ public class MainForm {
         companiesController.refreshCompanies();
     }
 
+//    @FXML
+//    private void refresh(){
+//        petsController.refreshPets();
+//        usersController.refreshUsers();
+//        registrationsController.refreshRegistrations();
+//        incidentsController.refreshIncidents();
+//        companiesController.refreshCompanies();
+//    }
+
     @FXML
     private void logout() throws IOException {
         Stage stage = (Stage) logoutButton.getScene().getWindow();
