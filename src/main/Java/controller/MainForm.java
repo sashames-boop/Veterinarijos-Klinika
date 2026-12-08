@@ -27,6 +27,7 @@ public class MainForm {
 
     public void setAdmin(Admin admin) {
         usersController.setAdmin(admin);
+        registrationsController.setAdmin(admin);
         petsController.refreshPets();
         usersController.refreshUsers();
         registrationsController.refreshRegistrations();
@@ -51,6 +52,7 @@ public class MainForm {
         Scene loginScene = new Scene(FXMLLoader.load(getClass().getResource("/veterinarija/login-form.fxml")));
 
         usersController.setAdmin(null);
+        registrationsController.setAdmin(null);
         servicesController.setAdmin(null);
 
         stage.setScene(loginScene);

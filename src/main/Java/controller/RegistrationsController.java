@@ -22,6 +22,7 @@ import static controller.DialogUtils.showMessage;
 
 public class RegistrationsController {
     private CustomHibernate custom;
+    private Integer adminId;
 
     //-------Registracijoms-----------//
     @FXML
@@ -36,6 +37,8 @@ public class RegistrationsController {
     private TableColumn<Registration, String> clientColumn;
     @FXML
     private TableColumn<Registration, String> petColumn;
+    @FXML
+    private TableColumn<Registration, String> serviceColumn;
     @FXML
     private TableColumn<Registration, String> vetColumn;
     @FXML
@@ -64,6 +67,8 @@ public class RegistrationsController {
             Pet pet = c.getValue().getPet();
             return new ReadOnlyObjectWrapper<>(pet == null ? "-" : pet.getName());
         });
+        serviceColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().getService() == null ? "-" : c.getValue().getService().getName()));
         vetColumn.setCellValueFactory(c -> {
             Vet vet = c.getValue().getVet();
             return new ReadOnlyObjectWrapper<>(vet == null ? "-" : vet.getName());
@@ -92,14 +97,45 @@ public class RegistrationsController {
     public void openRegistrationAdd(ActionEvent actionEvent) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Add registration");
-
+        dialog.initOwner(regTable.getScene().getWindow());
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
         ChoiceBox<Pet> petChoice = new ChoiceBox<>();
-        petChoice.getItems().setAll(custom.getAll(Pet.class, "owner"));
-
+        ChoiceBox<CareService> serviceChoice = new ChoiceBox<>();
         ChoiceBox<User> specialistChoice = new ChoiceBox<>();
-        specialistChoice.getItems().setAll(custom.getUsersBytType(List.of(Vet.class, Groomer.class)));
+        ChoiceBox<PetSize> sizeChoice = new ChoiceBox<>();
+        sizeChoice.getItems().setAll(PetSize.values());
+
+        try {
+            serviceChoice.getItems().setAll(custom.getCompanyServices(adminId, null).stream()
+                    .filter(service -> service.isActive() && service.getCompany().isActive()).toList());
+            petChoice.getItems().setAll(custom.getAll(Pet.class, "owner"));
+        } catch (SecurityException e) {
+            showError("Access denied", e.getMessage());
+            return;
+        } catch (PersistenceException e) {
+            showError("Error", "Could not load pets and services.");
+            return;
+        }
+
+        dialog.getDialogPane().lookupButton(ButtonType.OK).setDisable(true);
+        serviceChoice.valueProperty().addListener((observable, oldService, newService) -> {
+            specialistChoice.getItems().clear();
+            dialog.getDialogPane().lookupButton(ButtonType.OK).setDisable(true);
+            if (newService == null) return;
+            try {
+                CareService service = custom.getCareService(adminId, null, newService.getId());
+                specialistChoice.getItems().setAll(service.getEmployees().stream()
+                        .filter(employee -> !employee.isBlocked()).toList());
+                dialog.getDialogPane().lookupButton(ButtonType.OK).setDisable(false);
+            } catch (SecurityException e) {
+                showError("Access denied", e.getMessage());
+            } catch (IllegalArgumentException e) {
+                showError("Cannot load service", e.getMessage());
+            } catch (PersistenceException e) {
+                showError("Error", "Could not load service employees.");
+            }
+        });
 
         DatePicker dateField = new DatePicker();
         TextField timeField = new TextField();
@@ -109,17 +145,21 @@ public class RegistrationsController {
         grid.setHgap(10);
         grid.setVgap(10);
         grid.addRow(0, new Label("Pet:"), petChoice);
-        grid.addRow(1, new Label("Specialist:"), specialistChoice);
-        grid.addRow(2, new Label("Date:"), dateField);
-        grid.addRow(3, new Label("Time:"), timeField);
+        grid.addRow(1, new Label("Pet size:"), sizeChoice);
+        grid.addRow(2, new Label("Service:"), serviceChoice);
+        grid.addRow(3, new Label("Specialist:"), specialistChoice);
+        grid.addRow(4, new Label("Date:"), dateField);
+        grid.addRow(5, new Label("Time:"), timeField);
         dialog.getDialogPane().setContent(grid);
 
         dataValidation(dialog, ButtonType.OK, () -> {
             Pet pet = petChoice.getValue();
+            CareService service = serviceChoice.getValue();
             User specialist = specialistChoice.getValue();
 
-            if (pet == null || specialist == null || dateField.getValue() == null) {
-                throw new IllegalArgumentException("Please select a pet, specialist and date.");
+            if (pet == null || service == null || specialist == null || sizeChoice.getValue() == null
+                    || dateField.getValue() == null) {
+                throw new IllegalArgumentException("Please select a pet, size, service, specialist and date.");
             }
 
             LocalTime time;
@@ -130,11 +170,11 @@ public class RegistrationsController {
             }
 
             try {
-                custom.createRegistration(
-                        pet.getId(), specialist.getId(),
-                        dateField.getValue().toString(), time.toString());
+                custom.createRegistration(adminId, pet.getId(), service.getId(), specialist.getId(),
+                        sizeChoice.getValue(), dateField.getValue().toString(), time.toString());
+            } catch (SecurityException e) {
+                throw new IllegalArgumentException(e.getMessage(), e);
             } catch (PersistenceException e) {
-                e.printStackTrace();
                 throw new IllegalArgumentException("Could not save the registration.", e);
             }
 
@@ -244,9 +284,13 @@ public class RegistrationsController {
         showMessage("Success", "Registration deleted successfully!");
     }
 
+    void setAdmin(Admin admin) {
+        adminId = admin == null ? null : admin.getId();
+    }
+
     void refreshRegistrations() {
         data.setAll(
-                custom.getAll(Registration.class, "client pet vet groomer")
+                custom.getAll(Registration.class, "client pet vet groomer service")
         );
     }
 }

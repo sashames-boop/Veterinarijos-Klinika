@@ -32,6 +32,7 @@
             <TableColumn fx:id="timeColumn" prefWidth="90.0" text="Time" />
             <TableColumn fx:id="clientColumn" prefWidth="120.0" text="Client" />
             <TableColumn fx:id="petColumn" text="Pet's name" />
+            <TableColumn fx:id="serviceColumn" prefWidth="160" text="Service" />
             <TableColumn fx:id="vetColumn" prefWidth="120.0" text="Vet" />
             <TableColumn fx:id="groomerColumn" prefWidth="120.0" text="Groomer" />
             <TableColumn fx:id="statusColumn" prefWidth="80" text="Status" />

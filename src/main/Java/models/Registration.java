@@ -17,6 +17,12 @@ public class Registration {
     private Vet vet;
     @ManyToOne
     private Groomer groomer;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_id")
+    private CareService service;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pet_size")
+    private PetSize petSize;
     private boolean confirmed;
     private Boolean cancelled = false;
 
@@ -88,6 +94,12 @@ public class Registration {
     }
 
     public Groomer getGroomer() { return groomer; }
+
+    public CareService getService() { return service; }
+    public void setService(CareService service) { this.service = service; }
+
+    public PetSize getPetSize() { return petSize; }
+    public void setPetSize(PetSize petSize) { this.petSize = petSize; }
 
     public boolean isConfirmed() {
         return confirmed;

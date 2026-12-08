@@ -10,6 +10,9 @@ import org.hibernate.Hibernate;
 import security.Passwords;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -109,14 +112,28 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
-    public void createRegistration(Integer petId, Integer specialistId, String date, String time) {
-        EntityManager em = entityManagerFactory.createEntityManager();
+    public void createRegistration(Integer userId, Integer petId, Integer serviceId, Integer specialistId, PetSize petSize, String date, String time) {
+        if (date == null || time == null) {
+            throw new IllegalArgumentException("Date and time are required.");
+        }
+        try {
+            LocalDate.parse(date);
+            LocalTime.parse(time);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Enter a valid date and time.");
+        }
 
+        EntityManager em = entityManagerFactory.createEntityManager();
         try {
             em.getTransaction().begin();
 
-            Pet pet = em.find(Pet.class, petId);
-            User specialist = em.find(User.class, specialistId);
+            User user = userId == null ? null : em.find(User.class, userId);
+            if (!(user instanceof Admin) || user.isBlocked()) {
+                throw new SecurityException("Only an active admin can create desktop registrations.");
+            }
+            Pet pet = petId == null ? null : em.find(Pet.class, petId);
+            CareService service = serviceId == null ? null : em.find(CareService.class, serviceId, LockModeType.PESSIMISTIC_READ);
+            User specialist = specialistId == null ? null : em.find(User.class, specialistId, LockModeType.PESSIMISTIC_READ);
 
             if (pet == null || pet.getOwner() == null) {
                 throw new IllegalArgumentException("Choose a pet with an owner.");
@@ -124,25 +141,44 @@ public class CustomHibernate extends GenericHibernate {
             if (pet.getOwner().isBlocked()) {
                 throw new IllegalArgumentException("The owner is blocked.");
             }
+            if (service == null || !service.isActive() || !service.getCompany().isActive()) {
+                throw new IllegalArgumentException("Choose an active service from an active company.");
+            }
+            if (!service.getPetTypes().contains(pet.getType())) {
+                throw new IllegalArgumentException("This service is not available for the selected pet type.");
+            }
+            if (petSize == null || !service.getPetSizes().contains(petSize)) {
+                throw new IllegalArgumentException("This service is not available for the selected pet size.");
+            }
             if (specialist == null || specialist.isBlocked()) {
                 throw new IllegalArgumentException("Choose an active specialist.");
+            }
+
+            Company specialistCompany;
+            if (specialist instanceof Vet vet) {
+                specialistCompany = vet.getCompany();
+            } else if (specialist instanceof Groomer groomer) {
+                specialistCompany = groomer.getCompany();
+            } else {
+                throw new IllegalArgumentException("Choose a vet or groomer.");
+            }
+            if (specialistCompany == null || !specialistCompany.getId().equals(service.getCompany().getId())
+                    || service.getEmployees().stream().noneMatch(employee -> employee.getId().equals(specialistId))) {
+                throw new IllegalArgumentException("Specialist must be assigned to this service and company.");
             }
 
             Registration registration;
             if (specialist instanceof Vet vet) {
                 registration = new Registration(date, time, pet.getOwner(), pet, vet);
-            } else if (specialist instanceof Groomer groomer) {
-                registration = new Registration(date, time, pet.getOwner(), pet, groomer);
             } else {
-                throw new IllegalArgumentException("Choose a vet or groomer.");
+                registration = new Registration(date, time, pet.getOwner(), pet, (Groomer) specialist);
             }
-
+            registration.setService(service);
+            registration.setPetSize(petSize);
             em.persist(registration);
             em.getTransaction().commit();
         } catch (RuntimeException e) {
-            if (em.getTransaction().isActive()) {
-                em.getTransaction().rollback();
-            }
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e;
         } finally {
             em.close();
