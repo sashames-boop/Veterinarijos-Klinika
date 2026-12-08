@@ -328,6 +328,7 @@ public class CustomHibernate extends GenericHibernate {
             checkManagerCompanyAccess(em, managerId, companyId);
             return em.createQuery(
                             "SELECT r FROM Registration r "
+                                    + "LEFT JOIN FETCH r.service "
                                     + "LEFT JOIN r.vet v "
                                     + "LEFT JOIN r.groomer g "
                                     + "LEFT JOIN v.company vetCompany "
@@ -517,22 +518,63 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
+    private CareService findCareService(EntityManager em, Integer userId, Integer companyId, Integer serviceId,
+                                       LockModeType lockMode) {
+        User user = userId == null ? null : em.find(User.class, userId);
+        if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
+            throw new SecurityException("Service access denied.");
+        }
+        if (user instanceof Manager) checkManagerCompanyAccess(em, userId, companyId);
+
+        CareService service = serviceId == null ? null : em.find(CareService.class, serviceId, lockMode);
+        if (service == null) {
+            throw new IllegalArgumentException("Service not found.");
+        }
+        if (companyId != null && !service.getCompany().getId().equals(companyId)) {
+            throw new SecurityException("Service does not belong to this company.");
+        }
+        return service;
+    }
+
+    public List<Registration> getServiceRegistrations(Integer userId, Integer companyId, Integer serviceId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            CareService service = findCareService(em, userId, companyId, serviceId, LockModeType.NONE);
+            return em.createQuery("SELECT r FROM Registration r "
+                            + "LEFT JOIN FETCH r.client LEFT JOIN FETCH r.pet "
+                            + "LEFT JOIN FETCH r.vet LEFT JOIN FETCH r.groomer "
+                            + "WHERE r.service.id = :serviceId ORDER BY r.date DESC, r.time DESC, r.id DESC",
+                            Registration.class)
+                    .setParameter("serviceId", service.getId()).getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void deleteCareService(Integer userId, Integer companyId, Integer serviceId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            CareService service = findCareService(em, userId, companyId, serviceId, LockModeType.PESSIMISTIC_WRITE);
+            long count = em.createQuery("SELECT COUNT(r) FROM Registration r WHERE r.service.id = :serviceId", Long.class)
+                    .setParameter("serviceId", service.getId()).getSingleResult();
+            if (count > 0) {
+                throw new IllegalArgumentException("This service has registrations and cannot be deleted. Use Edit service to mark it inactive.");
+            }
+            em.remove(service);
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
     public CareService getCareService(Integer userId, Integer companyId, Integer serviceId) {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
-            User user = userId == null ? null : em.find(User.class, userId);
-            if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
-                throw new SecurityException("Service access denied.");
-            }
-            if (user instanceof Manager) checkManagerCompanyAccess(em, userId, companyId);
-
-            CareService service = serviceId == null ? null : em.find(CareService.class, serviceId);
-            if (service == null) {
-                throw new IllegalArgumentException("Service not found.");
-            }
-            if (companyId != null && !service.getCompany().getId().equals(companyId)) {
-                throw new SecurityException("Service does not belong to this company.");
-            }
+            CareService service = findCareService(em, userId, companyId, serviceId, LockModeType.NONE);
 
             Hibernate.initialize(service.getCompany());
             Hibernate.initialize(service.getPetTypes());

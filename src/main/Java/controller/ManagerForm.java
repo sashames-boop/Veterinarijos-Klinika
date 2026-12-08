@@ -56,6 +56,8 @@ public class ManagerForm {
     @FXML
     private TableColumn<Registration, String> registrationPetColumn;
     @FXML
+    private TableColumn<Registration, String> registrationServiceColumn;
+    @FXML
     private TableColumn<Registration, String> registrationClientColumn;
     @FXML
     private TableColumn<Registration, String> registrationEmployeeColumn;
@@ -120,6 +122,9 @@ public class ManagerForm {
         registrationDateTimeColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(
                         c.getValue().getDate() + " " + c.getValue().getTime()));
+
+        registrationServiceColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().getService() == null ? "-" : c.getValue().getService().getName()));
 
         registrationPetColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(

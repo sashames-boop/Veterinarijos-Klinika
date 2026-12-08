@@ -58,6 +58,7 @@
                             <columns>
                                 <TableColumn fx:id="registrationIdColumn" text="ID" prefWidth="50" />
                                 <TableColumn fx:id="registrationDateTimeColumn" text="Date and time" prefWidth="170" />
+                                <TableColumn fx:id="registrationServiceColumn" text="Service" prefWidth="160" />
                                 <TableColumn fx:id="registrationPetColumn" text="Pet" prefWidth="150" />
                                 <TableColumn fx:id="registrationClientColumn" text="Client" prefWidth="150" />
                                 <TableColumn fx:id="registrationEmployeeColumn" text="Employee" prefWidth="200" />

@@ -99,6 +99,101 @@ public class ServicesController {
         openServiceDialog(selected);
     }
 
+    @FXML
+    private void openServiceHistory() {
+        CareService selected = servicesTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showError("Selection required", "Select a service first.");
+            return;
+        }
+
+        List<Registration> registrations;
+        try {
+            registrations = custom.getServiceRegistrations(userId, companyId, selected.getId());
+        } catch (SecurityException e) {
+            showError("Access denied", e.getMessage());
+            return;
+        } catch (IllegalArgumentException e) {
+            showError("Cannot load history", e.getMessage());
+            return;
+        } catch (PersistenceException e) {
+            showError("Error", "Could not load service registrations.");
+            return;
+        }
+
+        TableView<Registration> historyTable = new TableView<>();
+        TableColumn<Registration, Integer> idColumn = new TableColumn<>("ID");
+        idColumn.setPrefWidth(50);
+        idColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getId()));
+        TableColumn<Registration, String> dateColumn = new TableColumn<>("Date and time");
+        dateColumn.setPrefWidth(150);
+        dateColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().getDate() + " " + c.getValue().getTime()));
+        TableColumn<Registration, String> petColumn = new TableColumn<>("Pet");
+        petColumn.setPrefWidth(120);
+        petColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().getPet() == null ? "-" : c.getValue().getPet().getName()));
+        TableColumn<Registration, String> sizeColumn = new TableColumn<>("Pet size");
+        sizeColumn.setPrefWidth(90);
+        sizeColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().getPetSize() == null ? "-" : c.getValue().getPetSize().name()));
+        TableColumn<Registration, String> clientColumn = new TableColumn<>("Client");
+        clientColumn.setPrefWidth(140);
+        clientColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().getClient() == null ? "-" : c.getValue().getClient().getName()));
+        TableColumn<Registration, String> employeeColumn = new TableColumn<>("Employee");
+        employeeColumn.setPrefWidth(170);
+        employeeColumn.setCellValueFactory(c -> {
+            Registration registration = c.getValue();
+            User employee = registration.getVet() != null ? registration.getVet() : registration.getGroomer();
+            return new ReadOnlyObjectWrapper<>(employee == null ? "-" : employee.getName());
+        });
+        TableColumn<Registration, String> statusColumn = new TableColumn<>("Status");
+        statusColumn.setPrefWidth(100);
+        statusColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().isCancelled()
+                ? "Cancelled" : c.getValue().isConfirmed() ? "Confirmed" : "Pending"));
+
+        historyTable.getColumns().setAll(List.of(idColumn, dateColumn, petColumn, sizeColumn,
+                clientColumn, employeeColumn, statusColumn));
+        historyTable.getItems().setAll(registrations);
+        historyTable.setPlaceholder(new Label("No registrations for this service."));
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Service registrations");
+        dialog.setHeaderText("Service: " + selected.getName());
+        dialog.initOwner(servicesTable.getScene().getWindow());
+        dialog.setResizable(true);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        dialog.getDialogPane().setContent(historyTable);
+        dialog.getDialogPane().setPrefSize(920, 420);
+        dialog.showAndWait();
+    }
+
+    @FXML
+    private void openServiceDelete() {
+        CareService selected = servicesTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showError("Selection required", "Select a service first.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Delete the selected service?", ButtonType.YES, ButtonType.NO);
+        alert.setHeaderText("Delete service: " + selected.getName());
+        alert.initOwner(servicesTable.getScene().getWindow());
+        if (alert.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) return;
+
+        try {
+            custom.deleteCareService(userId, companyId, selected.getId());
+            refreshServices();
+        } catch (SecurityException e) {
+            showError("Access denied", e.getMessage());
+        } catch (IllegalArgumentException e) {
+            showError("Cannot delete service", e.getMessage());
+        } catch (PersistenceException e) {
+            showError("Error", "Could not delete service.");
+        }
+    }
+
     private void openServiceDialog(CareService selected) {
         if (userId == null || (managerView && companyId == null)) {
             showError("Selection required", "Select a company first.");

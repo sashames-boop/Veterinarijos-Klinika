@@ -11,6 +11,8 @@
             <Region HBox.hgrow="ALWAYS" />
             <Button text="Refresh" onAction="#refreshServices" />
             <TextField fx:id="searchField" promptText="Search services" />
+            <Button text="Registration history" onAction="#openServiceHistory" />
+            <Button text="Delete service" onAction="#openServiceDelete" />
             <Button text="Edit service" onAction="#openServiceEdit" />
             <Button text="Create service" onAction="#openServiceCreate" />
         </children>
