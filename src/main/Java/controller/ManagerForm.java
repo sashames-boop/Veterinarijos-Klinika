@@ -191,6 +191,17 @@ public class ManagerForm {
     }
 
     @FXML
+    private void openWorkSchedule() {
+        Company company = companiesTable.getSelectionModel().getSelectedItem();
+        User employee = employeesTable.getSelectionModel().getSelectedItem();
+        if (company == null || employee == null || managerId == null) {
+            showError("Selection required", "Select a company and an employee first.");
+            return;
+        }
+        WorkScheduleDialog.show(employeesTable.getScene().getWindow(), managerId, company.getId(), employee);
+    }
+
+    @FXML
     private void openEmployeeRegistration() {
         openEmployeeDialog(null);
     }

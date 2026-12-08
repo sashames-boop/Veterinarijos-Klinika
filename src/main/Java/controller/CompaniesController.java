@@ -17,6 +17,7 @@ import static controller.DialogUtils.*;
 
 public class CompaniesController {
     private CustomHibernate custom;
+    private Integer adminId;
 
     @FXML
     private TableView<Company> companiesTable;
@@ -93,6 +94,21 @@ public class CompaniesController {
         TableSearch.setup(companiesTable, searchField, data);
     }
 
+    void setAdmin(Admin admin) {
+        adminId = admin == null ? null : admin.getId();
+    }
+
+    @FXML
+    private void openWorkSchedule() {
+        Company company = companiesTable.getSelectionModel().getSelectedItem();
+        User employee = employeesTable.getSelectionModel().getSelectedItem();
+        if (company == null || employee == null || adminId == null) {
+            showError("Selection required", "Select a company and an employee first.");
+            return;
+        }
+        WorkScheduleDialog.show(employeesTable.getScene().getWindow(), adminId, company.getId(), employee);
+    }
+
     @FXML
     private void openCompanyCreate() {
         openCompanyDialog(null);
@@ -100,8 +116,7 @@ public class CompaniesController {
 
     @FXML
     private void openCompanyEdit() {
-        Company selected =
-                companiesTable.getSelectionModel().getSelectedItem();
+        Company selected = companiesTable.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
             showError("Error", "Select a company.");

@@ -114,6 +114,7 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
+
     public void createRegistration(Integer userId, Integer petId, Integer serviceId, Integer specialistId, PetSize petSize, String date, String time) {
         if (date == null || time == null) {
             throw new IllegalArgumentException("Date and time are required.");
@@ -323,7 +324,7 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
-
+    //REGISTRATIONS ------------------------------------------------------------------------------------------------------------------------
     public List<Registration> getManagerCompanyRegistrations(Integer managerId, Integer companyId) {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
@@ -395,6 +396,8 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
+
+    //EMPLOYEE -----------------------------------------------------------------------------------------------------------------------------
     public void createManagerEmployee(Integer managerId, Integer companyId, String name, String phone, String username,
                                       String rawPassword, String specialization, String employeeType) {
         if (name == null || name.isBlank() || username == null || username.isBlank()) {
@@ -492,6 +495,7 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
+    //SERVICES -----------------------------------------------------------------------------------------------------------------------------
     public List<CareService> getCompanyServices(Integer userId, Integer companyId) {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
@@ -699,6 +703,8 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
+
+    //SCHEDULES ----------------------------------------------------------------------------------------------------------------------------
     private User findScheduleEmployee(EntityManager em, Integer userId, Integer companyId, Integer employeeId, LockModeType lockMode) {
         User user = userId == null ? null : em.find(User.class, userId);
         if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {

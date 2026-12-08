@@ -25,6 +25,7 @@
                 <content>
                     <VBox alignment="CENTER" prefHeight="368.0" prefWidth="720.0" spacing="12">
                         <HBox alignment="CENTER_RIGHT" prefHeight="50.0" prefWidth="720.0" spacing="10.0">
+                            <Button text="Work schedule" onAction="#openWorkSchedule" />
                             <Button text="Edit employee" onAction="#openEmployeeEdit" />
                             <Button text="Create employee" onAction="#openEmployeeRegistration" />
 
