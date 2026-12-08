@@ -60,7 +60,7 @@ public class UsersController {
         userRoleColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(c.getValue().getClass().getSimpleName()));
 
-        userTypeFilter.getItems().setAll("All users", "Clients", "Staff", "Veterinarians", "Groomers", "Admins");
+        userTypeFilter.getItems().setAll("All users", "Clients", "Staff", "Veterinarians", "Groomers", "Admins", "Managers");
         userTypeFilter.setValue("All users");
         userTypeFilter.valueProperty().addListener((observable, oldValue, newValue) -> {
             refreshUsers();
@@ -582,6 +582,7 @@ public class UsersController {
             case "Veterinarians" -> List.of(Vet.class);
             case "Groomers" -> List.of(Groomer.class);
             case "Admins" -> List.of(Admin.class);
+            case "Managers" -> List.of(Manager.class);
             default -> List.of();
         };
         data.setAll(custom.getUsersBytType(types));

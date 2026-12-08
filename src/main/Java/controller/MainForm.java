@@ -12,6 +12,8 @@ public class MainForm {
     private RegistrationsController registrationsController;
     @FXML
     private IncidentsController incidentsController;
+    @FXML
+    private CompaniesController companiesController;
 
     public void setAdmin(Admin admin) {
         usersController.setAdmin(admin);
@@ -19,5 +21,6 @@ public class MainForm {
         usersController.refreshUsers();
         registrationsController.refreshRegistrations();
         incidentsController.refreshIncidents();
+        companiesController.refreshCompanies();
     }
 }

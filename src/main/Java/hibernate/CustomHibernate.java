@@ -1,16 +1,14 @@
 package hibernate;
 
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.NoResultException;
-import jakarta.persistence.TypedQuery;
+import jakarta.persistence.*;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import models.*;
 import security.Passwords;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -142,6 +140,94 @@ public class CustomHibernate extends GenericHibernate {
                 em.getTransaction().rollback();
             }
             throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void assignEmployeeToCompany(Integer employeeId, Integer companyId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Company company = em.find(Company.class, companyId);
+            User employee = em.find(User.class, employeeId, LockModeType.PESSIMISTIC_WRITE); //reik lock darbuotoja iki tranzakcijos pabaigos
+            if (company == null || employee == null) {
+                throw new IllegalArgumentException("Company or employee not found.");
+            }
+            Company currentCompany;
+
+            if (employee instanceof Vet vet) {
+                currentCompany = vet.getCompany();
+            } else if (employee instanceof Groomer groomer) {
+                currentCompany = groomer.getCompany();
+            } else {
+                throw new IllegalArgumentException("Choose a vet or groomer.");
+            }
+
+            boolean changingCompany = currentCompany == null
+                    || !currentCompany.getId().equals(companyId);
+
+            if (changingCompany) {
+                long registrationCount = em.createQuery("SELECT COUNT(r) FROM Registration r "
+                                        + "WHERE r.vet.id = :employeeId "
+                                        + "OR r.groomer.id = :employeeId", Long.class)
+                        .setParameter("employeeId", employeeId).getSingleResult();
+
+                if (registrationCount > 0) {
+                    throw new IllegalArgumentException("Employee has registrations and cannot change company at this stage.");
+                }
+            }
+
+            if (employee instanceof Vet vet) {
+                vet.setCompany(company);
+            } else if (employee instanceof Groomer groomer) {
+                groomer.setCompany(company);
+            }
+
+            em.getTransaction().commit();
+
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<User> getCompanyEmployees(Integer companyId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            List<User> employees = new ArrayList<>();
+            employees.addAll(
+                    em.createQuery("SELECT v FROM Vet v " + "WHERE v.company.id = :companyId", Vet.class)
+                            .setParameter("companyId", companyId)
+                            .getResultList()
+            );
+            employees.addAll(
+                    em.createQuery("SELECT g FROM Groomer g " + "WHERE g.company.id = :companyId", Groomer.class)
+                            .setParameter("companyId", companyId)
+                            .getResultList()
+            );
+            return employees;
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Company> getManagerCompanies(Integer managerId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            User user = managerId == null ? null : em.find(User.class, managerId);
+            if (!(user instanceof Manager) || user.isBlocked()) {
+                throw new SecurityException("Manager access denied.");
+            }
+            return em.createQuery("SELECT c FROM Company c "
+                                    + "JOIN FETCH c.manager "
+                                    + "WHERE c.manager.id = :managerId "
+                                    + "ORDER BY c.name", Company.class).setParameter("managerId", managerId)
+                    .getResultList();
         } finally {
             em.close();
         }

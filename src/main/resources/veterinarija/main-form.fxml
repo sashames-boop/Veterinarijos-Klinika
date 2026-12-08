@@ -30,5 +30,11 @@
                 <fx:include fx:id="incidents" source="incidents-tab.fxml"/>
             </content>
         </Tab>
+
+        <Tab text="Companies">
+            <content>
+                <fx:include fx:id="companies" source="companies-tab.fxml" />
+            </content>
+        </Tab>
     </tabs>
 </TabPane>
