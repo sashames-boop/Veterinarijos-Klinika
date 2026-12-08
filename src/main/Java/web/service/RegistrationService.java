@@ -149,8 +149,9 @@ public class RegistrationService {
     }
 
     @Transactional
-    public RegistrationResponse cancelRegistration(Integer id) {
+    public RegistrationResponse cancelRegistration(User user, Integer id) {
         Registration registration = requireRegistration(id);
+        checkRegistrationAccess(user, registration);
         registration.cancel();
         return toResponse(registrations.saveAndFlush(registration));
     }

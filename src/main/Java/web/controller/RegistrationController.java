@@ -50,8 +50,8 @@ public class RegistrationController {
         return service.confirmRegistration(id);
     }
     @PostMapping("/registrations/{id}/cancel")
-    public RegistrationResponse cancelRegistration(@PathVariable("id") Integer id) {
-        return service.cancelRegistration(id);
+    public RegistrationResponse cancelRegistration(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.cancelRegistration(user, id);
     }
     @GetMapping("/clients/{id}/registrations")
     public List<RegistrationResponse> getClientRegistrations(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
