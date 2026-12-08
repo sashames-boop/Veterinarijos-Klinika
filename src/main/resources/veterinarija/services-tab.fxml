@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ServicesController" spacing="10">
-    <HBox spacing="10" alignment="CENTER_LEFT">
-        <Button text="Refresh" onAction="#refreshServices" />
-        <TextField fx:id="searchField" promptText="Search services" HBox.hgrow="ALWAYS" />
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ServicesController" alignment="CENTER" prefHeight="368.0" prefWidth="720.0" spacing="12">
+    <HBox alignment="CENTER_RIGHT" prefHeight="50.0" prefWidth="720.0" spacing="10.0">
+        <children>
+            <Label fx:id="companyLabel" text="Services" minWidth="0" maxWidth="250.0" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button text="Refresh" onAction="#refreshServices" />
+            <TextField fx:id="searchField" promptText="Search services" />
+            <Button text="Edit service" onAction="#openServiceEdit" />
+            <Button text="Create service" onAction="#openServiceCreate" />
+        </children>
+        <padding>
+            <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+        </padding>
     </HBox>
-    <Label fx:id="companyLabel" text="Services" />
-    <TableView fx:id="servicesTable" VBox.vgrow="ALWAYS">
+    <TableView fx:id="servicesTable" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
         <columns>
             <TableColumn fx:id="serviceIdColumn" text="ID" prefWidth="50" />
             <TableColumn fx:id="serviceNameColumn" text="Name" prefWidth="210" />

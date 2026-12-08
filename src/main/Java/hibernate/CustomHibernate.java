@@ -6,6 +6,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import models.*;
+import org.hibernate.Hibernate;
 import security.Passwords;
 
 import java.math.BigDecimal;
@@ -475,6 +476,33 @@ public class CustomHibernate extends GenericHibernate {
                             + "ORDER BY s.name, s.id", CareService.class)
                     .setParameter("companyId", companyId)
                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public CareService getCareService(Integer userId, Integer companyId, Integer serviceId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            User user = userId == null ? null : em.find(User.class, userId);
+            if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
+                throw new SecurityException("Service access denied.");
+            }
+            if (user instanceof Manager) checkManagerCompanyAccess(em, userId, companyId);
+
+            CareService service = serviceId == null ? null : em.find(CareService.class, serviceId);
+            if (service == null) {
+                throw new IllegalArgumentException("Service not found.");
+            }
+            if (companyId != null && !service.getCompany().getId().equals(companyId)) {
+                throw new SecurityException("Service does not belong to this company.");
+            }
+
+            Hibernate.initialize(service.getCompany());
+            Hibernate.initialize(service.getPetTypes());
+            Hibernate.initialize(service.getPetSizes());
+            Hibernate.initialize(service.getEmployees());
+            return service;
         } finally {
             em.close();
         }
