@@ -26,4 +26,16 @@
             <TableColumn fx:id="employeeRoleColumn" text="Role" prefWidth="140" />
         </columns>
     </TableView>
+
+
+    <TableView fx:id="registrationsTable" prefHeight="180" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="registrationIdColumn" text="ID" prefWidth="50" />
+            <TableColumn fx:id="registrationDateTimeColumn" text="Date and time" prefWidth="170" />
+            <TableColumn fx:id="registrationPetColumn" text="Pet" prefWidth="150" />
+            <TableColumn fx:id="registrationClientColumn" text="Client" prefWidth="150" />
+            <TableColumn fx:id="registrationEmployeeColumn" text="Employee" prefWidth="200" />
+            <TableColumn fx:id="registrationStatusColumn" text="Status" prefWidth="100" />
+        </columns>
+    </TableView>
 </VBox>

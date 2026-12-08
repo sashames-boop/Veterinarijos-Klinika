@@ -1,7 +1,13 @@
 package controller;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.stage.Stage;
 import models.Admin;
+
+import java.io.IOException;
 
 public class MainForm {
     @FXML
@@ -14,6 +20,8 @@ public class MainForm {
     private IncidentsController incidentsController;
     @FXML
     private CompaniesController companiesController;
+    @FXML
+    private Button logoutButton;
 
     public void setAdmin(Admin admin) {
         usersController.setAdmin(admin);
@@ -22,5 +30,17 @@ public class MainForm {
         registrationsController.refreshRegistrations();
         incidentsController.refreshIncidents();
         companiesController.refreshCompanies();
+    }
+
+    @FXML
+    private void logout() throws IOException {
+        Stage stage = (Stage) logoutButton.getScene().getWindow();
+
+        Scene loginScene = new Scene(FXMLLoader.load(getClass().getResource("/veterinarija/login-form.fxml")));
+
+        usersController.setAdmin(null);
+
+        stage.setScene(loginScene);
+        stage.setTitle("Veterinary Clinic");
     }
 }

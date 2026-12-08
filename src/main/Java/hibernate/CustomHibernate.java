@@ -237,11 +237,6 @@ public class CustomHibernate extends GenericHibernate {
     public List<User> getManagerCompanyEmployees(Integer managerId, Integer companyId) {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
-            User user = managerId == null ? null : em.find(User.class, managerId);
-            checkManagerCompanyAccess(em, managerId, companyId);
-
-            Company company = companyId == null ? null : em.find(Company.class, companyId);
-
             checkManagerCompanyAccess(em, managerId, companyId);
 
             List<User> employees = new ArrayList<>();
@@ -298,6 +293,53 @@ public class CustomHibernate extends GenericHibernate {
                     .setParameter("companyId", companyId)
                     .setParameter("managerId", managerId)
                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void changeManagerRegistrationStatus(Integer managerId, Integer companyId, Integer registrationId, boolean confirm) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+
+            Company company = companyId == null ? null : em.find(Company.class, companyId, LockModeType.PESSIMISTIC_READ);
+            if (company == null) {
+                throw new SecurityException("Company access denied.");
+            }
+
+            checkManagerCompanyAccess(em, managerId, companyId);
+
+            Registration registration = registrationId == null ? null : em.find(Registration.class, registrationId, LockModeType.PESSIMISTIC_WRITE);
+
+            if (registration == null) {
+                throw new IllegalArgumentException("Registration not found.");
+            }
+
+            Company registrationCompany = null;
+
+            if (registration.getVet() != null) {
+                registrationCompany = registration.getVet().getCompany();
+            } else if (registration.getGroomer() != null) {
+                registrationCompany = registration.getGroomer().getCompany();
+            }
+
+            if (registrationCompany == null || !registrationCompany.getId().equals(companyId)) {
+                throw new SecurityException("You cannot change this registration.");}
+
+            if (confirm) {
+                registration.confirm();
+            } else {
+                registration.cancel();
+            }
+
+            em.getTransaction().commit();
+
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
         } finally {
             em.close();
         }

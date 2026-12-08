@@ -10,6 +10,7 @@ import javafx.stage.Stage;
 import main.MainApp;
 import models.Company;
 import models.Manager;
+import models.Registration;
 import models.User;
 
 import java.io.IOException;
@@ -39,9 +40,24 @@ public class ManagerForm {
     private TableColumn<User, String> employeeUsernameColumn;
     @FXML
     private TableColumn<User, String> employeeRoleColumn;
+    @FXML
+    private TableView<Registration> registrationsTable;
+    @FXML
+    private TableColumn<Registration, Integer> registrationIdColumn;
+    @FXML
+    private TableColumn<Registration, String> registrationDateTimeColumn;
+    @FXML
+    private TableColumn<Registration, String> registrationPetColumn;
+    @FXML
+    private TableColumn<Registration, String> registrationClientColumn;
+    @FXML
+    private TableColumn<Registration, String> registrationEmployeeColumn;
+    @FXML
+    private TableColumn<Registration, String> registrationStatusColumn;
 
     @FXML
     private void initialize() {
+        //company table
         companyIdColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(c.getValue().getId()));
 
@@ -53,6 +69,8 @@ public class ManagerForm {
 
         companyAddressColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(c.getValue().getAddress()));
+
+        //employee table
         employeeIdColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(c.getValue().getId()));
 
@@ -67,8 +85,38 @@ public class ManagerForm {
                         c.getValue().getClass().getSimpleName()));
 
         companiesTable.getSelectionModel().selectedItemProperty()
-                .addListener((observable, oldCompany, newCompany) ->
-                        refreshEmployees());
+                .addListener((observable, oldCompany, newCompany) -> {
+                    refreshEmployees();
+                    refreshRegistrations();
+                });
+
+        //registration table
+        registrationIdColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().getId()));
+
+        registrationDateTimeColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(
+                        c.getValue().getDate() + " " + c.getValue().getTime()));
+
+        registrationPetColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(
+                        c.getValue().getPet() == null ? "-" : c.getValue().getPet().getName()));
+
+        registrationClientColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(
+                        c.getValue().getClient() == null ? "-" : c.getValue().getClient().getName()));
+
+        registrationEmployeeColumn.setCellValueFactory(c -> {
+            Registration registration = c.getValue();
+            User employee = registration.getVet() != null ? registration.getVet() : registration.getGroomer();
+
+            return new ReadOnlyObjectWrapper<>(
+                    employee == null ? "-" : employee.getName());
+        });
+
+        registrationStatusColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(
+                        c.getValue().isCancelled() ? "Cancelled" : c.getValue().isConfirmed() ? "Confirmed" : "Pending"));
     }
 
     public void setManager(Manager manager) {
@@ -82,6 +130,7 @@ public class ManagerForm {
         managerId = null;
         companiesTable.getItems().clear();
         employeesTable.getItems().clear();
+        registrationsTable.getItems().clear();
         Stage stage = (Stage) companiesTable.getScene().getWindow();
 
         stage.setScene(new Scene(FXMLLoader.load(getClass().getResource("/veterinarija/login-form.fxml"))));
@@ -93,6 +142,7 @@ public class ManagerForm {
         Company selected = companiesTable.getSelectionModel().getSelectedItem();
         companiesTable.getItems().clear();
         employeesTable.getItems().clear();
+        registrationsTable.getItems().clear();
 
         try {
             companiesTable.getItems().setAll(MainApp.custom.getManagerCompanies(managerId));
@@ -123,6 +173,22 @@ public class ManagerForm {
             showError("Access denied", e.getMessage());
         } catch (PersistenceException e) {
             showError("Error", "Could not load employees.");
+        }
+    }
+
+    @FXML
+    private void refreshRegistrations() {
+        registrationsTable.getItems().clear();
+        Company company = companiesTable.getSelectionModel().getSelectedItem();
+
+        if (company == null || managerId == null) { return; }
+
+        try {
+            registrationsTable.getItems().setAll(MainApp.custom.getManagerCompanyRegistrations(managerId, company.getId()));
+        } catch (SecurityException e) {
+            showError("Access denied", e.getMessage());
+        } catch (PersistenceException e) {
+            showError("Error", "Could not load registrations.");
         }
     }
 }
