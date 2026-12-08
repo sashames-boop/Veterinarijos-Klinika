@@ -16,6 +16,7 @@
     <class>models.Manager</class>
     <class>models.Company</class>
     <class>models.CareService</class>
+    <class>models.WorkSchedule</class>
     <properties>
       <property name="jakarta.persistence.jdbc.driver"
                 value="com.mysql.cj.jdbc.Driver"/>
