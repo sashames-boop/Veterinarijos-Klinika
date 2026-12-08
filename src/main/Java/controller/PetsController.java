@@ -85,7 +85,9 @@ public class PetsController {
         typeField.getItems().setAll(PetType.values());
         typeField.setPromptText("Pet type");
         TextField ageField = new TextField();
+        ageField.setPromptText("e.g. 3");
         TextField weightField = new TextField();
+        weightField.setPromptText("e.g. 4.5");
 
         grid.add(new Label("Name:"), 0, 0);
         grid.add(nameField, 1, 0);
@@ -144,11 +146,14 @@ public class PetsController {
         grid.setVgap(10);
 
         TextField nameField = new TextField();
+        nameField.setPromptText("e.g. Luna");
         ComboBox <PetType> typeField = new ComboBox<>();
         typeField.getItems().setAll(PetType.values());
         typeField.setPromptText("Pet type");
         TextField ageField = new TextField();
+        ageField.setPromptText("e.g. 3");
         TextField weightField = new TextField();
+        weightField.setPromptText("e.g. 4.5");
 
         nameField.setText(pet.getName());
         typeField.setValue(pet.getType());

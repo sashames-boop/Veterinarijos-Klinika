@@ -344,4 +344,51 @@ public class CustomHibernate extends GenericHibernate {
             em.close();
         }
     }
+
+    public void createManagerEmployee(Integer managerId, Integer companyId, String name, String phone, String username,
+                                      String rawPassword, String specialization, String employeeType) {
+        if (name == null || name.isBlank() || username == null || username.isBlank()) {
+            throw new IllegalArgumentException("Name and username are required.");
+        }
+        if (!"Vet".equals(employeeType) && !"Groomer".equals(employeeType)) {
+            throw new IllegalArgumentException("Employee must be a Vet or Groomer.");
+        }
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+
+        try {
+            em.getTransaction().begin();
+
+            Company company = companyId == null ? null : em.find(Company.class, companyId, LockModeType.PESSIMISTIC_READ);
+
+            if (company == null) {
+                throw new SecurityException("Company access denied.");
+            }
+
+            checkManagerCompanyAccess(em, managerId, companyId);
+
+            String passwordHash = Passwords.hash(rawPassword);
+            User employee;
+            if ("Vet".equals(employeeType)) {
+                Vet vet = new Vet(name.trim(), phone, username.trim(), passwordHash, specialization);
+                vet.setCompany(company);
+                employee = vet;
+            } else {
+                Groomer groomer = new Groomer(name.trim(), phone, username.trim(), passwordHash, specialization);
+                groomer.setCompany(company);
+                employee = groomer;
+            }
+            em.persist(employee);
+            em.getTransaction().commit();
+
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
+
+        } finally {
+            em.close();
+        }
+    }
 }

@@ -2,10 +2,12 @@ package controller;
 
 import jakarta.persistence.PersistenceException;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import main.MainApp;
 import models.Company;
@@ -119,10 +121,155 @@ public class ManagerForm {
                         c.getValue().isCancelled() ? "Cancelled" : c.getValue().isConfirmed() ? "Confirmed" : "Pending"));
     }
 
+    @FXML
+    private void confirmRegistration() {
+        changeRegistrationStatus(true);
+    }
+
+    @FXML
+    private void cancelRegistration() {
+        changeRegistrationStatus(false);
+    }
+
+    private void changeRegistrationStatus(boolean confirm) {
+        Company company = companiesTable.getSelectionModel().getSelectedItem();
+        Registration registration = registrationsTable.getSelectionModel().getSelectedItem();
+
+        if (company == null || registration == null) {
+            showError("Selection required", "Select a company and a registration first.");
+            return;
+        }
+
+        if (!confirm) {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Cancel the selected registration?",
+                    ButtonType.YES, ButtonType.NO);
+            alert.setHeaderText("Cancel registration");
+            if (alert.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) {
+                return;
+            }
+        }
+
+        try {
+            MainApp.custom.changeManagerRegistrationStatus(managerId, company.getId(), registration.getId(), confirm);
+            refreshRegistrations();
+
+        } catch (SecurityException e) {
+            showError("Access denied", e.getMessage());
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showError("Cannot change registration", e.getMessage());
+
+        } catch (PersistenceException e) {
+            showError("Error", "Could not update the registration.");
+        }
+    }
+
+    @FXML
+    private void openEmployeeRegistration() {
+        Company company = companiesTable.getSelectionModel().getSelectedItem();
+
+        if (company == null) {
+            showError("Selection required", "Select a company first.");
+            return;
+        }
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Create employee");
+        dialog.setHeaderText("Company: " + company.getName());
+        dialog.initOwner(companiesTable.getScene().getWindow());
+
+        ButtonType createButton = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
+
+        dialog.getDialogPane().getButtonTypes().addAll(createButton, ButtonType.CANCEL);
+
+        ComboBox<String> typeField = new ComboBox<>();
+        typeField.getItems().setAll("Vet", "Groomer");
+        typeField.getSelectionModel().selectFirst();
+
+        TextField nameField = new TextField();
+        nameField.setPromptText("First name Last name");
+        TextField phoneField = new TextField();
+        phoneField.setPromptText("+37061234567");
+        TextField usernameField = new TextField();
+        usernameField.setPromptText("3-20 characters");
+        TextField specializationField = new TextField();
+        specializationField.setPromptText("Dentistry / grooming");
+        PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("At least 6 characters");
+        PasswordField confirmPasswordField = new PasswordField();
+        confirmPasswordField.setPromptText("Repeat password");
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+
+        grid.addRow(0, new Label("Type:"), typeField);
+        grid.addRow(1, new Label("Name:"), nameField);
+        grid.addRow(2, new Label("Phone:"), phoneField);
+        grid.addRow(3, new Label("Username:"), usernameField);
+        grid.addRow(4, new Label("Specialization:"), specializationField);
+        grid.addRow(5, new Label("Password:"), passwordField);
+        grid.addRow(6, new Label("Confirm password:"), confirmPasswordField);
+
+        dialog.getDialogPane().setContent(grid);
+
+        dialog.getDialogPane().lookupButton(createButton)
+                .addEventFilter(ActionEvent.ACTION, event -> {
+                    try {
+                        String name = nameField.getText().trim();
+                        String phone = phoneField.getText().trim();
+                        String username = usernameField.getText().trim();
+                        String specialization = specializationField.getText().trim();
+                        String password = passwordField.getText();
+
+                        if (name.length() < 3 || name.length() > 50) {
+                            throw new IllegalArgumentException("Name must be between 3 and 50 characters.");
+                        }
+
+                        if (!phone.matches("\\+[0-9]{11}")) {
+                            throw new IllegalArgumentException("Phone must start with + and contain 11 digits.");
+                        }
+
+                        if (username.length() < 3 || username.length() > 20) {
+                            throw new IllegalArgumentException("Username must be between 3 and 20 characters.");
+                        }
+
+                        if (specialization.isBlank()
+                                || specialization.length() > 255) {
+                            throw new IllegalArgumentException("Specialization must contain 1–255 characters.");
+                        }
+
+                        if (!password.equals(confirmPasswordField.getText())) {
+                            throw new IllegalArgumentException("Passwords do not match.");
+                        }
+
+                        MainApp.custom.createManagerEmployee(managerId, company.getId(), name, phone, username, password,
+                                specialization, typeField.getValue());
+
+                    } catch (IllegalArgumentException e) {
+                        event.consume();
+                        showError("Invalid data", e.getMessage());
+
+                    } catch (SecurityException e) {
+                        event.consume();
+                        showError("Access denied", e.getMessage());
+
+                    } catch (PersistenceException e) {
+                        event.consume();
+                        showError("Error", "Could not create employee. The username may already be in use.");
+                    }
+                });
+
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) == createButton) {
+            refreshEmployees();
+        }
+    }
+
     public void setManager(Manager manager) {
         managerId = manager.getId();
         refreshCompanies();
     }
+
 
 
     @FXML

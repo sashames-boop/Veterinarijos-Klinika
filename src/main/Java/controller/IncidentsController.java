@@ -67,6 +67,7 @@ public class IncidentsController {
         dialog.getDialogPane().getButtonTypes().addAll(saveButton, ButtonType.CANCEL);
 
         TextArea commentField = new TextArea();
+        commentField.setPromptText("Describe what happened...");
 
 
         ChoiceBox<IncidentStatus> incidentStatus= new ChoiceBox<>();
@@ -125,6 +126,7 @@ public class IncidentsController {
             dialog.getDialogPane().getButtonTypes().addAll(saveButton, ButtonType.CANCEL);
 
             TextArea commentField = new TextArea();
+            commentField.setPromptText("Describe what happened...");
             commentField.setText(incident.getComment());
 
             ChoiceBox<IncidentStatus> incidentStatus = new ChoiceBox<>();

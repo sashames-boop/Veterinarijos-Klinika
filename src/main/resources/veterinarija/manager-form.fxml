@@ -18,6 +18,9 @@
         </columns>
     </TableView>
 
+    <HBox spacing="10">
+        <Button text="Create employee" onAction="#openEmployeeRegistration" />
+    </HBox>
     <TableView fx:id="employeesTable" prefHeight="180" VBox.vgrow="ALWAYS">
         <columns>
             <TableColumn fx:id="employeeIdColumn" text="ID" prefWidth="50" />
@@ -28,6 +31,10 @@
     </TableView>
 
 
+    <HBox spacing="10">
+        <Button text="Confirm registration" onAction="#confirmRegistration" />
+        <Button text="Cancel registration" onAction="#cancelRegistration" />
+    </HBox>
     <TableView fx:id="registrationsTable" prefHeight="180" VBox.vgrow="ALWAYS">
         <columns>
             <TableColumn fx:id="registrationIdColumn" text="ID" prefWidth="50" />

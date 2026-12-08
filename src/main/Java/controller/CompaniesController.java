@@ -119,8 +119,11 @@ public class CompaniesController {
 
         // Formos laukai
         TextField nameField = new TextField();
+        nameField.setPromptText("e.g. Happy Paws");
         TextField cityField = new TextField();
+        cityField.setPromptText("e.g. Vilnius");
         TextField addressField = new TextField();
+        addressField.setPromptText("e.g. Gedimino pr. 10");
         ComboBox<Manager> managerChoice = new ComboBox<>();
         managerChoice.setPromptText("Select manager");
 

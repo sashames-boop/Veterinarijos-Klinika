@@ -124,9 +124,11 @@ public class UsersController {
         TextField phoneField = new TextField();
         phoneField.setPromptText("+370...");
         TextField emailField = new TextField();
-        emailField.setPromptText("your.name@example.com");
+        emailField.setPromptText("name@example.com");
         TextField usernameField = new TextField();
+        usernameField.setPromptText("3-20 characters");
         PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("At least 6 characters");
         PasswordField confirmPasswordField = new PasswordField();
 
         grid.add(new Label("Name:"), 0, 0);
@@ -236,13 +238,15 @@ public class UsersController {
         grid.setVgap(10);
 
         TextField nameField = new TextField();
-        nameField.setPromptText("First name Last name");
+        nameField.setPromptText("First Last name");
         TextField specializationField = new TextField();
-        specializationField.setPromptText("Specialization");
+        specializationField.setPromptText("Dentistry / grooming");
         TextField phoneField = new TextField();
         phoneField.setPromptText("+370...");
         TextField usernameField = new TextField();
+        usernameField.setPromptText("3-20 characters");
         PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("At least 6 characters");
         PasswordField confirmPasswordField = new PasswordField();
 
         grid.add(new Label("Name:"), 0, 0);
@@ -325,13 +329,15 @@ public class UsersController {
         grid.setVgap(10);
 
         TextField nameField = new TextField();
-        nameField.setPromptText("First name Last name");
+        nameField.setPromptText("First Last name");
         TextField phoneField = new TextField();
-        phoneField.setPromptText("+370...");
+        phoneField.setPromptText("+37061234567");
 //        TextField emailField = new TextField();
 //        emailField.setPromptText("your.name@example.com");
         TextField usernameField = new TextField();
+        usernameField.setPromptText("3-20 characters");
         PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("At least 6 characters");
         PasswordField confirmPasswordField = new PasswordField();
 
         grid.add(new Label("Name:"), 0, 0);
@@ -433,8 +439,11 @@ public class UsersController {
         grid.setVgap(10);
 
         TextField nameField = new TextField();
+        nameField.setPromptText("First Last name");
         TextField phoneField = new TextField();
+        phoneField.setPromptText("+370...");
         TextField usernameField = new TextField();
+        usernameField.setPromptText("3-20 characters");
         TextField emailOrSpecField = new TextField();
 
         nameField.setText(user.getName());
@@ -451,14 +460,17 @@ public class UsersController {
 
         if (user instanceof Client client) {
             emailOrSpecField.setText(client.getEmail());
+            emailOrSpecField.setPromptText("name@example.com");
             grid.add(new Label("Email:"), 0, 3);
             grid.add(emailOrSpecField, 1, 3);
         } else if(user instanceof Vet vet) {
             emailOrSpecField.setText(vet.getSpecialization());
+            emailOrSpecField.setPromptText("e.g. Dentistry");
             grid.add(new Label("Email:"), 0, 3);
             grid.add(emailOrSpecField, 1, 3);
         } else if (user instanceof Groomer groomer) {
             emailOrSpecField.setText(groomer.getSpecialization());
+            emailOrSpecField.setPromptText("e.g. Dog grooming");
             grid.add(new Label("Email:"), 0, 3);
             grid.add(emailOrSpecField, 1, 3);
         }

@@ -6,11 +6,11 @@
 
 <AnchorPane maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="220.0" prefWidth="280.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.LoginForm">
    <children>
-      <TextField fx:id="usernameField" layoutX="61.0" layoutY="45.0" prefHeight="26.0" prefWidth="159.0" />
+      <TextField fx:id="usernameField" promptText="Your username" layoutX="61.0" layoutY="45.0" prefHeight="26.0" prefWidth="159.0" />
       <Button layoutX="76.0" layoutY="146.0" mnemonicParsing="false" onAction="#validateLogin" prefHeight="26.0" prefWidth="128.0" text="Login" />
       <Button layoutX="105.0" layoutY="181.0" mnemonicParsing="false" onAction="#openRegistration" prefHeight="9.0" prefWidth="70.0" text="Register" />
       <Text layoutX="62.0" layoutY="41.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Username" wrappingWidth="85.33673095703125" />
       <Text layoutX="62.0" layoutY="94.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Password" wrappingWidth="85.33673095703125" />
-      <PasswordField fx:id="passwordField" layoutX="61.0" layoutY="97.0" prefHeight="26.0" prefWidth="159.0" />
+      <PasswordField fx:id="passwordField" promptText="Your password" layoutX="61.0" layoutY="97.0" prefHeight="26.0" prefWidth="159.0" />
    </children>
 </AnchorPane>
