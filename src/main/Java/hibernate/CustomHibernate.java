@@ -10,11 +10,13 @@ import org.hibernate.Hibernate;
 import security.Passwords;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import static main.MainApp.entityManagerFactory;
@@ -688,6 +690,121 @@ public class CustomHibernate extends GenericHibernate {
             service.getEmployees().addAll(employees);
 
             if (serviceId == null) em.persist(service);
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    private User findScheduleEmployee(EntityManager em, Integer userId, Integer companyId, Integer employeeId, LockModeType lockMode) {
+        User user = userId == null ? null : em.find(User.class, userId);
+        if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
+            throw new SecurityException("Work schedule access denied.");
+        }
+        if (user instanceof Manager) checkManagerCompanyAccess(em, userId, companyId);
+
+        User employee = employeeId == null ? null : em.find(User.class, employeeId, lockMode);
+        Company employeeCompany;
+        if (employee instanceof Vet vet) {
+            employeeCompany = vet.getCompany();
+        } else if (employee instanceof Groomer groomer) {
+            employeeCompany = groomer.getCompany();
+        } else {
+            throw new IllegalArgumentException("Choose a vet or groomer.");
+        }
+        if (companyId != null && (employeeCompany == null || !employeeCompany.getId().equals(companyId))) {
+            throw new SecurityException("Employee does not belong to this company.");
+        }
+        return employee;
+    }
+
+    public List<WorkSchedule> getEmployeeWorkSchedules(Integer userId, Integer companyId, Integer employeeId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            User employee = findScheduleEmployee(em, userId, companyId, employeeId, LockModeType.NONE);
+            return em.createQuery("SELECT w FROM WorkSchedule w JOIN FETCH w.employee "
+                                    + "WHERE w.employee.id = :employeeId", WorkSchedule.class)
+                    .setParameter("employeeId", employee.getId()).getResultList().stream()
+                    .sorted(Comparator.comparing(WorkSchedule::getDayOfWeek)).toList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void createEditWorkSchedule(Integer userId, Integer companyId, Integer employeeId, Integer scheduleId, DayOfWeek dayOfWeek,
+                                       LocalTime startTime, LocalTime endTime, LocalTime breakStart, LocalTime breakEnd, int capacity) {
+        if (dayOfWeek == null || startTime == null || endTime == null || !startTime.isBefore(endTime)) {
+            throw new IllegalArgumentException("Choose a day and working hours where start is before end.");
+        }
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("Capacity must be greater than 0.");
+        }
+        if ((breakStart == null && breakEnd != null) || (breakStart != null && breakEnd == null)) {
+            throw new IllegalArgumentException("Enter both break times or leave both empty.");
+        }
+        if (breakStart != null && (!breakStart.isBefore(breakEnd)
+                || breakStart.isBefore(startTime) || breakEnd.isAfter(endTime))) {
+            throw new IllegalArgumentException("Break must start before it ends and fit within working hours.");
+        }
+        if (startTime.getNano() != 0 || endTime.getNano() != 0
+                || (breakStart != null && breakStart.getNano() != 0) || (breakEnd != null && breakEnd.getNano() != 0)) {
+            throw new IllegalArgumentException("Times cannot contain fractional seconds.");
+        }
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            User employee = findScheduleEmployee(em, userId, companyId, employeeId, LockModeType.PESSIMISTIC_WRITE);
+            WorkSchedule schedule = scheduleId == null ? new WorkSchedule() : em.find(WorkSchedule.class, scheduleId, LockModeType.PESSIMISTIC_WRITE);
+            if (schedule == null) {
+                throw new IllegalArgumentException("Work schedule not found.");
+            }
+            if (scheduleId != null && !schedule.getEmployee().getId().equals(employeeId)) {
+                throw new SecurityException("Work schedule does not belong to this employee.");
+            }
+
+            long count = em.createQuery("SELECT COUNT(w) FROM WorkSchedule w "
+                            + "WHERE w.employee.id = :employeeId AND w.dayOfWeek = :dayOfWeek "
+                            + "AND (:scheduleId IS NULL OR w.id <> :scheduleId)", Long.class)
+                    .setParameter("employeeId", employee.getId()).setParameter("dayOfWeek", dayOfWeek)
+                    .setParameter("scheduleId", scheduleId).getSingleResult();
+            if (count > 0) {
+                throw new IllegalArgumentException("This employee already has a schedule for the selected day.");
+            }
+
+            schedule.setEmployee(employee);
+            schedule.setDayOfWeek(dayOfWeek);
+            schedule.setStartTime(startTime);
+            schedule.setEndTime(endTime);
+            schedule.setBreakStart(breakStart);
+            schedule.setBreakEnd(breakEnd);
+            schedule.setCapacity(capacity);
+            if (scheduleId == null) em.persist(schedule);
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void deleteWorkSchedule(Integer userId, Integer companyId, Integer employeeId, Integer scheduleId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            findScheduleEmployee(em, userId, companyId, employeeId, LockModeType.PESSIMISTIC_WRITE);
+            WorkSchedule schedule = scheduleId == null ? null : em.find(WorkSchedule.class, scheduleId, LockModeType.PESSIMISTIC_WRITE);
+            if (schedule == null) {
+                throw new IllegalArgumentException("Work schedule not found.");
+            }
+            if (!schedule.getEmployee().getId().equals(employeeId)) {
+                throw new SecurityException("Work schedule does not belong to this employee.");
+            }
+            em.remove(schedule);
             em.getTransaction().commit();
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
