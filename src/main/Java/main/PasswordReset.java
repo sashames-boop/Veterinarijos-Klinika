@@ -1,5 +1,6 @@
 package main;
 
+import hibernate.DatabaseConfig;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
@@ -64,7 +65,7 @@ public class PasswordReset {
     }
 
     private static void resetPassword(String username, String passwordHash) {
-        try (EntityManagerFactory factory = Persistence.createEntityManagerFactory("Veterinarija")) {
+        try (EntityManagerFactory factory = Persistence.createEntityManagerFactory("Veterinarija", DatabaseConfig.getProperties())) {
             EntityManager em = factory.createEntityManager();
             try {
                 em.getTransaction().begin();

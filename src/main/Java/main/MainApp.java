@@ -1,6 +1,7 @@
 package main;
 
 import hibernate.CustomHibernate;
+import hibernate.DatabaseConfig;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import jakarta.persistence.*;
@@ -19,7 +20,7 @@ public class MainApp extends Application {
     @Override
     public void start(Stage stage) throws Exception {
 
-        entityManagerFactory = Persistence.createEntityManagerFactory("Veterinarija");
+        entityManagerFactory = Persistence.createEntityManagerFactory("Veterinarija", DatabaseConfig.getProperties());
         custom = new CustomHibernate(entityManagerFactory);
 
 
