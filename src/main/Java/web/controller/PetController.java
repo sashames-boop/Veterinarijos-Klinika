@@ -2,6 +2,7 @@ package web.controller;
 
 import jakarta.validation.Valid;
 import models.PetType;
+import models.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,36 +22,36 @@ public class PetController {
     }
 
     @GetMapping("/pets")
-    public List<PetResponse> getPets(@RequestParam(name = "name", defaultValue = "") String name,
+    public List<PetResponse> getPets(@RequestAttribute("currentUser") User user, @RequestParam(name = "name", defaultValue = "") String name,
                                    @RequestParam(name = "ownerId", required = false) Integer ownerId) {
-        return service.getPets(name, ownerId);
+        return service.getPets(user, name, ownerId);
     }
     @GetMapping("/pets/{id}")
-    public PetResponse getPet(@PathVariable("id") Integer id) {
-        return service.getPet(id);
+    public PetResponse getPet(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.getPet(user, id);
     }
     @PostMapping("/pets")
-    public ResponseEntity<PetResponse> createPet(@Valid @RequestBody CreatePetRequest request) {
-        PetResponse response = service.createPet(request);
+    public ResponseEntity<PetResponse> createPet(@RequestAttribute("currentUser") User user, @Valid @RequestBody CreatePetRequest request) {
+        PetResponse response = service.createPet(user, request);
         return ResponseEntity.created(URI.create("/api/pets/" + response.id())).body(response);
     }
     @PutMapping("/pets/{id}")
-    public PetResponse updatePet(@PathVariable("id") Integer id, @Valid @RequestBody UpdatePetRequest request) {
-        return service.updatePet(id, request);
+    public PetResponse updatePet(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id, @Valid @RequestBody UpdatePetRequest request) {
+        return service.updatePet(user, id, request);
     }
     @DeleteMapping("/pets/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deletePet(@PathVariable("id") Integer id) {
-        service.deletePet(id);
+    public void deletePet(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        service.deletePet(user, id);
     }
 
     @PutMapping("/pets/{id}/owner")
-    public PetResponse assignOwner(@PathVariable("id") Integer id, @Valid @RequestBody AssignOwnerRequest request) {
-        return service.assignOwner(id, request);
+    public PetResponse assignOwner(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id, @Valid @RequestBody AssignOwnerRequest request) {
+        return service.assignOwner(user, id, request);
     }
     @GetMapping("/clients/{id}/pets")
-    public List<PetResponse> getClientPets(@PathVariable("id") Integer id) {
-        return service.getClientPets(id);
+    public List<PetResponse> getClientPets(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.getClientPets(user, id);
     }
     @GetMapping("/pet-types")
     public List<PetType> getPetTypes() {

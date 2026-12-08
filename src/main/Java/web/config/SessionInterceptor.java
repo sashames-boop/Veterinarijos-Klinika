@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import models.Admin;
+import models.Client;
 import models.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 import web.controller.AccountController;
 import web.controller.HealthController;
+import web.controller.PetController;
 import web.repository.UserRepository;
 
 //sesijos tikrinimas(naudotojo ID + blokavimas + teiese)
@@ -32,9 +34,7 @@ public class SessionInterceptor implements HandlerInterceptor {
         HttpSession session = request.getSession(false);
         Object userId = session == null ? null : session.getAttribute("userId");
         if (!(userId instanceof Integer id)) {
-            if (session != null) {
-                session.invalidate();
-            }
+            if (session != null) {session.invalidate();}
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in.");
         }
 
@@ -51,8 +51,10 @@ public class SessionInterceptor implements HandlerInterceptor {
         boolean ownAccount = handlerMethod.getBeanType() == AccountController.class
                 && handlerMethod.getMethod().getName().equals("getCurrentUser");
 
+        boolean clientPets = user instanceof Client && handlerMethod.getBeanType() == PetController.class;
+
         // Kitu roliu prieiga bus atveriama kartu su duomenu priklausymo patikromis.
-        if (!(user instanceof Admin) && !ownAccount) {
+        if (!(user instanceof Admin) && !ownAccount && !clientPets) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission for this action.");
         }
 
