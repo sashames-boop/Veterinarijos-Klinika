@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
@@ -22,13 +23,16 @@
         <tabs>
             <Tab text="Employees">
                 <content>
-                    <VBox spacing="10">
-                        <HBox spacing="10">
+                    <VBox alignment="CENTER" prefHeight="368.0" prefWidth="720.0" spacing="12">
+                        <HBox alignment="CENTER_RIGHT" prefHeight="50.0" prefWidth="720.0" spacing="10.0">
                             <Button text="Edit employee" onAction="#openEmployeeEdit" />
                             <Button text="Create employee" onAction="#openEmployeeRegistration" />
 
+                            <padding>
+                                <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+                            </padding>
                         </HBox>
-                        <TableView fx:id="employeesTable" prefHeight="180" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="employeesTable" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
                             <columns>
                                 <TableColumn fx:id="employeeIdColumn" text="ID" prefWidth="50" />
                                 <TableColumn fx:id="employeeNameColumn" text="Name" prefWidth="220" />
@@ -42,12 +46,15 @@
             </Tab>
             <Tab text="Registrations">
                 <content>
-                    <VBox spacing="10">
-                        <HBox spacing="10">
+                    <VBox alignment="CENTER" prefHeight="368.0" prefWidth="720.0" spacing="12">
+                        <HBox alignment="CENTER_RIGHT" prefHeight="50.0" prefWidth="720.0" spacing="10.0">
                             <Button text="Confirm registration" onAction="#confirmRegistration" />
                             <Button text="Cancel registration" onAction="#cancelRegistration" />
+                            <padding>
+                                <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+                            </padding>
                         </HBox>
-                        <TableView fx:id="registrationsTable" prefHeight="180" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="registrationsTable" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
                             <columns>
                                 <TableColumn fx:id="registrationIdColumn" text="ID" prefWidth="50" />
                                 <TableColumn fx:id="registrationDateTimeColumn" text="Date and time" prefWidth="170" />
