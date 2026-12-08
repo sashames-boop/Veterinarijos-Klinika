@@ -3,6 +3,8 @@ package models;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "care_service")
@@ -27,10 +29,25 @@ public class CareService {
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 
+    @ElementCollection
+    @CollectionTable(name = "care_service_pet_types", joinColumns = @JoinColumn(name = "service_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pet_type", nullable = false)
+    private List<PetType> petTypes = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "care_service_pet_sizes", joinColumns = @JoinColumn(name = "service_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pet_size", nullable = false)
+    private List<PetSize> petSizes = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(name = "care_service_employees", joinColumns = @JoinColumn(name = "service_id"), inverseJoinColumns = @JoinColumn(name = "employee_id"))
+    private List<User> employees = new ArrayList<>();
+
     public CareService() {}
 
-    public CareService(String name, String description, ServiceType type, BigDecimal price,
-                       int durationMinutes, Company company) {
+    public CareService(String name, String description, ServiceType type, BigDecimal price, int durationMinutes, Company company) {
         this.name = name;
         this.description = description;
         this.type = type;
@@ -62,6 +79,12 @@ public class CareService {
 
     public Company getCompany() { return company; }
     public void setCompany(Company company) { this.company = company; }
+
+    public List<PetType> getPetTypes() { return petTypes; }
+
+    public List<PetSize> getPetSizes() { return petSizes; }
+
+    public List<User> getEmployees() { return employees; }
 
     @Override
     public String toString() {
