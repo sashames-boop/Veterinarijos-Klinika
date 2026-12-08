@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ManagerForm" prefWidth="1000" prefHeight="600" spacing="10">
+    <HBox spacing="10">
+        <Button text="Refresh" onAction="#refreshCompanies" />
+        <Button text="Sign out" onAction="#logout" />
+    </HBox>
+
+    <TableView fx:id="companiesTable" VBox.vgrow="ALWAYS" prefHeight="200.0" prefWidth="200.0">
+        <columns>
+            <TableColumn fx:id="companyIdColumn" text="ID" prefWidth="50" />
+            <TableColumn fx:id="companyNameColumn" text="Name" prefWidth="250" />
+            <TableColumn fx:id="companyCityColumn" text="City" prefWidth="180" />
+            <TableColumn fx:id="companyAddressColumn" text="Address" prefWidth="400" />
+        </columns>
+    </TableView>
+
+    <TableView fx:id="employeesTable" prefHeight="180" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="employeeIdColumn" text="ID" prefWidth="50" />
+            <TableColumn fx:id="employeeNameColumn" text="Name" prefWidth="220" />
+            <TableColumn fx:id="employeeUsernameColumn" text="Username" prefWidth="180" />
+            <TableColumn fx:id="employeeRoleColumn" text="Role" prefWidth="140" />
+        </columns>
+    </TableView>
+</VBox>

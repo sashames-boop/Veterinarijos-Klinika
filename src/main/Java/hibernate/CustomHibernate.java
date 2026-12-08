@@ -233,4 +233,73 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
+
+    public List<User> getManagerCompanyEmployees(Integer managerId, Integer companyId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            User user = managerId == null ? null : em.find(User.class, managerId);
+            checkManagerCompanyAccess(em, managerId, companyId);
+
+            Company company = companyId == null ? null : em.find(Company.class, companyId);
+
+            checkManagerCompanyAccess(em, managerId, companyId);
+
+            List<User> employees = new ArrayList<>();
+            employees.addAll(em.createQuery("SELECT v FROM Vet v "
+                                            + "WHERE v.company.id = :companyId "
+                                            + "AND v.company.manager.id = :managerId", Vet.class)
+                            .setParameter("companyId", companyId)
+                            .setParameter("managerId", managerId)
+                            .getResultList()
+            );
+
+            employees.addAll(em.createQuery("SELECT g FROM Groomer g "
+                                            + "WHERE g.company.id = :companyId "
+                                            + "AND g.company.manager.id = :managerId", Groomer.class)
+                            .setParameter("companyId", companyId)
+                            .setParameter("managerId", managerId)
+                            .getResultList()
+            );
+            return employees;
+        } finally {
+            em.close();
+        }
+    }
+
+    private void checkManagerCompanyAccess(EntityManager em, Integer managerId, Integer companyId) {
+        User user = managerId == null ? null : em.find(User.class, managerId);
+        if (!(user instanceof Manager) || user.isBlocked()) {
+            throw new SecurityException("Manager access denied.");
+        }
+
+        Company company = companyId == null ? null : em.find(Company.class, companyId);
+
+        if (company == null || !company.getManager().getId().equals(managerId)) {
+            throw new SecurityException("Company access denied.");
+        }
+    }
+
+
+    public List<Registration> getManagerCompanyRegistrations(Integer managerId, Integer companyId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            checkManagerCompanyAccess(em, managerId, companyId);
+            return em.createQuery(
+                            "SELECT r FROM Registration r "
+                                    + "LEFT JOIN r.vet v "
+                                    + "LEFT JOIN r.groomer g "
+                                    + "LEFT JOIN v.company vetCompany "
+                                    + "LEFT JOIN g.company groomerCompany "
+                                    + "WHERE (vetCompany.id = :companyId "
+                                    + "AND vetCompany.manager.id = :managerId) "
+                                    + "OR (groomerCompany.id = :companyId "
+                                    + "AND groomerCompany.manager.id = :managerId) "
+                                    + "ORDER BY r.date, r.time, r.id", Registration.class)
+                    .setParameter("companyId", companyId)
+                    .setParameter("managerId", managerId)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
 }

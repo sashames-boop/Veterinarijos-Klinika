@@ -13,6 +13,8 @@ import java.io.IOException;
 import main.MainApp;
 import jakarta.persistence.PersistenceException;
 
+import static controller.DialogUtils.showError;
+
 public class LoginForm {
     @FXML
     private TextField usernameField;
@@ -47,27 +49,40 @@ public class LoginForm {
 
         if (status == LoginStatus.SUCCESS) {
 //            showMessage("Success", "Logged in successfully!");
+                String formPath;
+                String title;
+                if (user instanceof Admin) {
+                    formPath = "/veterinarija/main-form.fxml";
+                    title = "Veterinary Clinic (Admin)";
+                } else if (user instanceof Manager) {
+                    formPath = "/veterinarija/manager-form.fxml";
+                    title = "Veterinary Clinic (Manager)";
+                } else {
+                    showError("Access denied", "Desktop access is available to admins and managers.");
+                    return;
+                }
 
-            if(!(user instanceof Admin admin)) {
-                showError("Error", "Access denied.");
-                return;
+                FXMLLoader loader = new FXMLLoader(getClass().getResource(formPath));
+                Scene scene = new Scene(loader.load());
+                if (user instanceof Admin admin) {
+                    MainForm mainForm = loader.getController();
+                    mainForm.setAdmin(admin);
+                } else if (user instanceof Manager manager) {
+                    ManagerForm managerForm = loader.getController();
+                    managerForm.setManager(manager);
+                }
+                Stage stage = (Stage) usernameField.getScene().getWindow();
+                stage.setScene(scene);
+                stage.setTitle(title);
+                stage.show();
+
+            } else if (status == LoginStatus.WRONG_PASSWORD) {
+                showError("Error", "Incorrect password.");
+            } else if (status == LoginStatus.USER_NOT_FOUND) {
+                showError("Error", "User not found. Please check your username and password.");
             }
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/veterinarija/main-form.fxml"));
-            Scene scene =  new Scene(loader.load());
-
-            MainForm mainForm = (MainForm) loader.getController();
-            mainForm.setAdmin(admin);
-
-            Stage stage = (Stage) usernameField.getScene().getWindow();
-            stage.setScene(scene);
-            stage.setTitle(" Veterinary Clinic (Admin) ");
-            stage.show();
-        } else if (status == LoginStatus.WRONG_PASSWORD) {
-            showError("Error", "Incorrect password.");
-        } else if (status == LoginStatus.USER_NOT_FOUND) {
-            showError("Error", "User not found. Please check your username and password.");
-        }
     }
+
     @FXML
     public void openRegistration() throws IOException {
 
