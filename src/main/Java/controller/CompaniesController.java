@@ -3,6 +3,8 @@ package controller;
 import hibernate.CustomHibernate;
 import jakarta.persistence.PersistenceException;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -40,6 +42,9 @@ public class CompaniesController {
     private TableColumn<User, String> employeeUsernameColumn;
     @FXML
     private TableColumn<User, String> employeeRoleColumn;
+    @FXML
+    private TextField searchField;
+    private final ObservableList<Company> data = FXCollections.observableArrayList();
 
 
     @FXML
@@ -84,6 +89,8 @@ public class CompaniesController {
         companiesTable.getSelectionModel().selectedItemProperty()
                 .addListener((observable, oldCompany, newCompany) ->
                         refreshEmployees());
+
+        TableSearch.setup(companiesTable, searchField, data);
     }
 
     @FXML
@@ -322,7 +329,7 @@ public class CompaniesController {
 
     public void refreshCompanies() {
         Company selected = companiesTable.getSelectionModel().getSelectedItem();
-        companiesTable.getItems().setAll(custom.getAll(Company.class, "manager"));
+        data.setAll(custom.getAll(Company.class, "manager"));
         companiesTable.getSelectionModel().clearSelection();
 
         if (selected != null) {
