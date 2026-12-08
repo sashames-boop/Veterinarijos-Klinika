@@ -30,8 +30,8 @@ public class RegistrationController {
         return service.getRegistration(user, id);
     }
     @PostMapping("/registrations")
-    public ResponseEntity<RegistrationResponse> createRegistration(@Valid @RequestBody CreateRegistrationRequest request) {
-        RegistrationResponse response = service.createRegistration(request);
+    public ResponseEntity<RegistrationResponse> createRegistration(@RequestAttribute("currentUser") User user, @Valid @RequestBody CreateRegistrationRequest request) {
+        RegistrationResponse response = service.createRegistration(user, request);
         return ResponseEntity.created(URI.create("/api/registrations/" + response.id())).body(response);
     }
     @PutMapping("/registrations/{id}")

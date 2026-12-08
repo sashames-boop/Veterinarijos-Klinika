@@ -95,11 +95,17 @@ public class RegistrationService {
 
     //CREATE REGISTRATION -------------------------------------------------------------------------------------------
     @Transactional
-    public RegistrationResponse createRegistration(CreateRegistrationRequest request) {
+    public RegistrationResponse createRegistration(User user, CreateRegistrationRequest request) {
+        if (!(user instanceof Admin) && !(user instanceof Client)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only clients and admins can create registrations.");
+        }
         validateDateTime(request.date(), request.time());
         Pet pet = requirePet(request.petId());
-        User specialist = requireUser(request.specialistId());
+        if (user instanceof Client && (pet.getOwner() == null || !user.getId().equals(pet.getOwner().getId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only register your own pet.");
+        }
 
+        User specialist = requireUser(request.specialistId());
         if (pet.getOwner() == null) {
             throw new IllegalArgumentException("Choose a pet with an owner.");
         }
