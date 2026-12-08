@@ -34,6 +34,20 @@ public class AccountService {
         this.admins = admins;
     }
 
+    //LOGIN ---------------------------------------------------------------------------------------------------------
+    public AccountResponse login(LoginRequest request) {
+        User user = users.findByUsername(request.username().trim()).orElse(null);
+
+        if (user == null || !Passwords.matches(request.password(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password.");
+        }
+        if (user.isBlocked()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is blocked.");
+        }
+
+        return toResponse(user);
+    }
+
     public List<AccountResponse> getUsers(String name) {
         List<User> result = name == null || name.isBlank() ? users.findAll() : users.findByNameContainingIgnoreCase(name);
         return result.stream().map(this::toResponse).toList();

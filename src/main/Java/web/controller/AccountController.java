@@ -1,6 +1,8 @@
 package web.controller;
 
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,25 @@ public class AccountController {
     }
 
 
+
+    //LOGIN AND LOGOUT ----------------------------------------------------------------------------------------------
+    @PostMapping("/login")
+    public AccountResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        AccountResponse response = service.login(request);
+        HttpSession session = httpRequest.getSession();
+        httpRequest.changeSessionId();
+        session.setAttribute("userId", response.id());
+        return response;
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+    }
 
     @GetMapping("/users")
     public List<AccountResponse> getUsers(@RequestParam(name = "name", defaultValue = "") String name) {

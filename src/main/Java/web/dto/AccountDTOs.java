@@ -10,6 +10,8 @@ public class AccountDTOs {
         GROOMER, VET, ADMIN, CLIENT, MANAGER
     }
 
+    public record LoginRequest(@NotBlank String username, @NotBlank String password) {}
+
     public record CreateUserRequest(@NotNull AccountType type, @NotBlank @Size(min = 3, max = 50) String name,
             @NotBlank @Pattern(regexp = "\\+[0-9]{11}") String phone, @NotBlank @Size(min = 3, max = 20) String username,
             @NotBlank @Size(min = 6, max = 72) String password, @Email String email, String specialization) {}
