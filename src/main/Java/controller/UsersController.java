@@ -176,9 +176,9 @@ public class UsersController {
                 throw new IllegalArgumentException("Username should be between 3 and 20 characters.");
             }
             if (password.length() < 6) {
-                throw new IllegalArgumentException("Password should be at least 6 symbols long.");
+                throw new IllegalArgumentException("Password must contain at least 6 characters.");
             }
-            if (!password.equals(confirmPasswordField.getText().trim())) {
+            if (!password.equals(confirmPasswordField.getText())) {
                 throw new IllegalArgumentException("Passwords do not match");
             }
 
@@ -264,7 +264,7 @@ public class UsersController {
             String specialization = specializationField.getText().trim();
             String phone = phoneField.getText();
             String username = usernameField.getText().trim();
-            String password = passwordField.getText().trim();
+            String password = passwordField.getText();
 
             if (name.length() < 3 || name.length() > 50) {
                 throw new IllegalArgumentException("Name must be between 3 and 50 characters!");
@@ -279,9 +279,9 @@ public class UsersController {
                 throw new IllegalArgumentException("Username should be between 3 and 20 characters.");
             }
             if (password.length() < 6) {
-                throw new IllegalArgumentException("Password should be at least 6 symbols long.");
+                throw new IllegalArgumentException("Password must contain at least 6 characters.");
             }
-            if (!password.equals(confirmPasswordField.getText().trim())) {
+            if (!password.equals(confirmPasswordField.getText())) {
                 throw new IllegalArgumentException("Passwords do not match");
             }
 

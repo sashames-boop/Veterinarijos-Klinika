@@ -37,19 +37,19 @@ public final class Passwords {
     private static void validate(String rawPassword) {
         if (rawPassword == null || rawPassword.isBlank()) {
             throw new IllegalArgumentException(
-                    "Slaptažodis negali būti tuščias."
+                    "Password cannot be empty."
             );
         }
 
         if (rawPassword.length() < 6) {
             throw new IllegalArgumentException(
-                    "Slaptažodį turi sudaryti bent 6 simboliai."
+                    "Password must contain at least 6 characters."
             );
         }
 
         if (rawPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException(
-                    "Slaptažodis negali būti ilgesnis nei 72 baitai."
+                    "Password cannot be longer than 72 bytes."
             );
         }
     }
