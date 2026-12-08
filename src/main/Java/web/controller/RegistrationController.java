@@ -1,6 +1,7 @@
 package web.controller;
 
 import jakarta.validation.Valid;
+import models.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,14 +21,13 @@ public class RegistrationController {
     }
 
     @GetMapping("/registrations")
-    public List<RegistrationResponse> getRegistrations(@RequestParam(name = "name", defaultValue = "") String name,
-            @RequestParam(name = "clientId", required = false) Integer clientId,
-            @RequestParam(name = "specialistId", required = false) Integer specialistId) {
-        return service.getRegistrations(name, clientId, specialistId);
+    public List<RegistrationResponse> getRegistrations(@RequestAttribute("currentUser") User user, @RequestParam(name = "name", defaultValue = "") String name,
+            @RequestParam(name = "clientId", required = false) Integer clientId, @RequestParam(name = "specialistId", required = false) Integer specialistId) {
+        return service.getRegistrations(user, name, clientId, specialistId);
     }
     @GetMapping("/registrations/{id}")
-    public RegistrationResponse getRegistration(@PathVariable("id") Integer id) {
-        return service.getRegistration(id);
+    public RegistrationResponse getRegistration(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.getRegistration(user, id);
     }
     @PostMapping("/registrations")
     public ResponseEntity<RegistrationResponse> createRegistration(@Valid @RequestBody CreateRegistrationRequest request) {
@@ -54,19 +54,19 @@ public class RegistrationController {
         return service.cancelRegistration(id);
     }
     @GetMapping("/clients/{id}/registrations")
-    public List<RegistrationResponse> getClientRegistrations(@PathVariable("id") Integer id) {
-        return service.getClientRegistrations(id);
+    public List<RegistrationResponse> getClientRegistrations(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.getClientRegistrations(user, id);
     }
     @GetMapping("/pets/{id}/registrations")
-    public List<RegistrationResponse> getPetRegistrations(@PathVariable("id") Integer id) {
-        return service.getPetRegistrations(id);
+    public List<RegistrationResponse> getPetRegistrations(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.getPetRegistrations(user, id);
     }
     @GetMapping("/vets/{id}/registrations")
-    public List<RegistrationResponse> getVetRegistrations(@PathVariable("id") Integer id) {
-        return service.getVetRegistrations(id);
+    public List<RegistrationResponse> getVetRegistrations(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.getVetRegistrations(user, id);
     }
     @GetMapping("/groomers/{id}/registrations")
-    public List<RegistrationResponse> getGroomerRegistrations(@PathVariable("id") Integer id) {
-        return service.getGroomerRegistrations(id);
+    public List<RegistrationResponse> getGroomerRegistrations(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.getGroomerRegistrations(user, id);
     }
 }

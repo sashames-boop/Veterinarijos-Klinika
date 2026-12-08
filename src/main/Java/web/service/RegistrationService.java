@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @Transactional(readOnly = true)
@@ -28,10 +29,20 @@ public class RegistrationService {
         this.users = users;
     }
 
-    public List<RegistrationResponse> getRegistrations(String name, Integer clientId, Integer specialistId) {
-        List<Registration> result = name == null || name.isBlank()
-                ? registrations.findAll() : registrations.findByPet_NameContainingIgnoreCase(name);
+    public List<RegistrationResponse> getRegistrations(User user, String name, Integer clientId, Integer specialistId) {
+        checkRegistrationFilters(user, clientId, specialistId);
+        List<Registration> result;
+        if (user instanceof Admin) {
+            result = name == null || name.isBlank() ? registrations.findAll() : registrations.findByPet_NameContainingIgnoreCase(name);
+        } else {
+            result = getVisibleRegistrations(user);
+        }
+        String search = name == null ? "" : name.toLowerCase(Locale.ROOT);
+
         return result.stream()
+                .filter(registration -> user instanceof Admin || search.isBlank()
+                        || registration.getPet() != null && registration.getPet().getName() != null
+                        && registration.getPet().getName().toLowerCase(Locale.ROOT).contains(search))
                 .filter(registration -> clientId == null || registration.getClient() != null
                         && clientId.equals(registration.getClient().getId()))
                 .filter(registration -> specialistId == null || specialist(registration) != null
@@ -39,34 +50,47 @@ public class RegistrationService {
                 .map(this::toResponse).toList();
     }
 
-    public RegistrationResponse getRegistration(Integer id) { return toResponse(requireRegistration(id)); }
+    public RegistrationResponse getRegistration(User user, Integer id) {
+        Registration registration = requireRegistration(id);
+        checkRegistrationAccess(user, registration);
+        return toResponse(registration);
+    }
 
-    public List<RegistrationResponse> getClientRegistrations(Integer id) {
+    public List<RegistrationResponse> getClientRegistrations(User currentUser, Integer id) {
+        checkRegistrationFilters(currentUser, id, null);
         User user = requireUser(id);
-        if (!(user instanceof Client client)) {
+        if (!(user instanceof Client)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found");
         }
-        return client.getRegistrations().stream().map(this::toResponse).toList();
+        return getRegistrations(currentUser, "", id, null);
     }
 
-    public List<RegistrationResponse> getPetRegistrations(Integer id) {
-        return requirePet(id).getRegistrations().stream().map(this::toResponse).toList();
+    public List<RegistrationResponse> getPetRegistrations(User user, Integer id) {
+        Pet pet = requirePet(id);
+        if (user instanceof Client && (pet.getOwner() == null || !user.getId().equals(pet.getOwner().getId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access this pet's registrations.");
+        }
+        return getVisibleRegistrations(user).stream()
+                .filter(registration -> registration.getPet() != null && id.equals(registration.getPet().getId()))
+                .map(this::toResponse).toList();
     }
 
-    public List<RegistrationResponse> getVetRegistrations(Integer id) {
+    public List<RegistrationResponse> getVetRegistrations(User currentUser, Integer id) {
+        checkRegistrationFilters(currentUser, null, id);
         User user = requireUser(id);
-        if (!(user instanceof Vet vet)) {
+        if (!(user instanceof Vet)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vet not found");
         }
-        return vet.getRegistrations().stream().map(this::toResponse).toList();
+        return getRegistrations(currentUser, "", null, id);
     }
 
-    public List<RegistrationResponse> getGroomerRegistrations(Integer id) {
+    public List<RegistrationResponse> getGroomerRegistrations(User currentUser, Integer id) {
+        checkRegistrationFilters(currentUser, null, id);
         User user = requireUser(id);
-        if (!(user instanceof Groomer groomer)) {
+        if (!(user instanceof Groomer)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Groomer not found");
         }
-        return groomer.getRegistrations().stream().map(this::toResponse).toList();
+        return getRegistrations(currentUser, "", null, id);
     }
 
     //CREATE REGISTRATION -------------------------------------------------------------------------------------------
@@ -143,6 +167,56 @@ public class RegistrationService {
         }
         registrations.delete(registration);
         registrations.flush();
+    }
+
+    private List<Registration> getVisibleRegistrations(User user) {
+        if (user instanceof Admin) {
+            return registrations.findAll();
+        }
+        if (user instanceof Client) {
+            return registrations.findByClient_Id(user.getId());
+        }
+        if (user instanceof Vet) {
+            return registrations.findByVet_Id(user.getId());
+        }
+        if (user instanceof Groomer) {
+            return registrations.findByGroomer_Id(user.getId());
+        }
+        if (user instanceof Manager) {
+            return registrations.findByVet_Company_Manager_IdOrGroomer_Company_Manager_Id(user.getId(), user.getId());
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Registration access denied.");
+    }
+
+    private void checkRegistrationFilters(User user, Integer clientId, Integer specialistId) {
+        if (user instanceof Client && clientId != null && !user.getId().equals(clientId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access another client's registrations.");
+        }
+        if ((user instanceof Vet || user instanceof Groomer) && specialistId != null && !user.getId().equals(specialistId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access another specialist's registrations.");
+        }
+    }
+
+    private void checkRegistrationAccess(User user, Registration registration) {
+        if (user instanceof Admin) {
+            return;
+        }
+        if (user instanceof Client && registration.getClient() != null && user.getId().equals(registration.getClient().getId())) {
+            return;
+        }
+        User employee = specialist(registration);
+        if ((user instanceof Vet || user instanceof Groomer) && employee != null && user.getId().equals(employee.getId())) {
+            return;
+        }
+        if (user instanceof Manager && (managesCompany(user, registration.getVet() == null ? null : registration.getVet().getCompany())
+                || managesCompany(user, registration.getGroomer() == null ? null : registration.getGroomer().getCompany()))) {
+            return;
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access this registration.");
+    }
+
+    private boolean managesCompany(User user, Company company) {
+        return company != null && company.getManager() != null && user.getId().equals(company.getManager().getId());
     }
 
     private Registration requireRegistration(Integer id) {

@@ -5,7 +5,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import models.Admin;
 import models.Client;
+import models.Groomer;
+import models.Manager;
 import models.User;
+import models.Vet;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
@@ -14,6 +17,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import web.controller.AccountController;
 import web.controller.HealthController;
 import web.controller.PetController;
+import web.controller.RegistrationController;
 import web.repository.UserRepository;
 
 //sesijos tikrinimas(naudotojo ID + blokavimas + teiese)
@@ -53,8 +57,10 @@ public class SessionInterceptor implements HandlerInterceptor {
 
         boolean clientPets = user instanceof Client && handlerMethod.getBeanType() == PetController.class;
 
+        boolean registrationRead = handlerMethod.getBeanType() == RegistrationController.class && request.getMethod().equals("GET")
+                && (user instanceof Client || user instanceof Vet || user instanceof Groomer || user instanceof Manager);
         // Kitu roliu prieiga bus atveriama kartu su duomenu priklausymo patikromis.
-        if (!(user instanceof Admin) && !ownAccount && !clientPets) {
+        if (!(user instanceof Admin) && !ownAccount && !clientPets && !registrationRead) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission for this action.");
         }
 
