@@ -312,6 +312,107 @@ public class UsersController {
     }
 
     //VADOVO REGISTRACIJA
+    public void openManagerRegistration(ActionEvent event) {
+        Dialog<Manager> dialog = new Dialog<>();
+        dialog.setTitle("Manager Registration");
+        dialog.setHeaderText("Enter manager details:");
+
+        ButtonType registerButtonType = new ButtonType("Register", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(registerButtonType, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+
+        TextField nameField = new TextField();
+        nameField.setPromptText("First name Last name");
+        TextField phoneField = new TextField();
+        phoneField.setPromptText("+370...");
+//        TextField emailField = new TextField();
+//        emailField.setPromptText("your.name@example.com");
+        TextField usernameField = new TextField();
+        PasswordField passwordField = new PasswordField();
+        PasswordField confirmPasswordField = new PasswordField();
+
+        grid.add(new Label("Name:"), 0, 0);
+        grid.add(nameField, 1, 0);
+        grid.add(new Label("Phone:"), 0, 1);
+        grid.add(phoneField, 1, 1);
+//        grid.add(new Label("Email:"), 0, 2);
+//        grid.add(emailField, 1, 2);
+        grid.add(new Label("Username:"), 0, 2);
+        grid.add(usernameField, 1, 2);
+        grid.add(new Label("Password:"), 0, 3);
+        grid.add(passwordField, 1, 3);
+        grid.add(new Label("Confirm password:"), 0, 4);
+        grid.add(confirmPasswordField, 1, 4);
+
+        dialog.getDialogPane().setContent(grid);
+
+        dataValidation(dialog, registerButtonType, () -> {
+            String name = nameField.getText();
+//            String email = emailField.getText();
+            String phone = phoneField.getText();
+            String username = usernameField.getText().trim();
+            String password = passwordField.getText();
+
+            if (name.isEmpty()) {
+                throw new IllegalArgumentException("Name cannot be empty.");
+            }
+            if (phone.length() < 12) {
+                throw new IllegalArgumentException("Phone number cannot be shorter than 12 characters.");
+            }
+            if (phone.length() > 12) {
+                throw new IllegalArgumentException("Phone number cannot be longer than 12 characters.");
+            }
+            if (!phone.startsWith("+")) {
+                throw new IllegalArgumentException("Phone number must start with '+'.");
+            }
+            for (int i = 1; i < phone.length(); i++) {
+                char character = phone.charAt(i);
+                if (character < '0' || character > '9') {
+                    throw new IllegalArgumentException("Phone number must contain only digits after '+'.");
+                }
+            }
+//            if (!email.contains("@")) {
+//                throw new IllegalArgumentException("Email address must contain '@'.");
+//            }
+            if (username.length() < 3 || username.length() > 20) {
+                throw new IllegalArgumentException("Username should be between 3 and 20 characters.");
+            }
+            if (password.length() < 6) {
+                throw new IllegalArgumentException("Password must contain at least 6 characters.");
+            }
+            if (!password.equals(confirmPasswordField.getText())) {
+                throw new IllegalArgumentException("Passwords do not match");
+            }
+
+            try {
+                if (CustomHibernate.getUserByUsername(username) != null) {
+                    throw new IllegalArgumentException("Username already exists");
+                }
+            } catch (PersistenceException e) {
+                e.printStackTrace();
+                throw new IllegalArgumentException("Could not check the username. Check database connection.", e);
+            }
+
+            return new Manager(name, phone, username, Passwords.hash(password));
+        });
+
+        Optional<Manager> result = dialog.showAndWait();
+        result.ifPresent(client -> {
+            try {
+                custom.create(client);
+            } catch (PersistenceException e) {
+                e.printStackTrace();
+                showError("Error", "Could not create user. Check database connection.");
+                return;
+            }
+            refreshUsers();
+            showMessage("Success", "Client " + client.getName() + " registered successfully!");
+        });
+    }
+
 
     //NAUDOTOJO REDAGAVIMAS
     @FXML
