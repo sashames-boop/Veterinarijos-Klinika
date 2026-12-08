@@ -139,8 +139,12 @@ public class RegistrationService {
     }
 
     @Transactional
-    public RegistrationResponse confirmRegistration(Integer id) {
+    public RegistrationResponse confirmRegistration(User user, Integer id) {
+        if (!(user instanceof Admin) && !(user instanceof Vet) && !(user instanceof Groomer) && !(user instanceof Manager)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only specialists, managers and admins can confirm registrations.");
+        }
         Registration registration = requireRegistration(id);
+        checkRegistrationAccess(user, registration);
         if (registration.isCancelled()) {
             throw new IllegalArgumentException("Cancelled appointments cannot be confirmed.");
         }

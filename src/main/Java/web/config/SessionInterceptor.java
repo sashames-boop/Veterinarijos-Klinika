@@ -66,8 +66,12 @@ public class SessionInterceptor implements HandlerInterceptor {
                 && request.getMethod().equals("POST") && handlerMethod.getMethod().getName().equals("cancelRegistration")
                 && (user instanceof Client || user instanceof Vet || user instanceof Groomer || user instanceof Manager);
 
+        boolean registrationConfirm = handlerMethod.getBeanType() == RegistrationController.class
+                && request.getMethod().equals("POST") && handlerMethod.getMethod().getName().equals("confirmRegistration")
+                && (user instanceof Vet || user instanceof Groomer || user instanceof Manager);
+
         // Kitu roliu prieiga bus atveriama kartu su duomenu priklausymo patikromis.
-        if (!(user instanceof Admin) && !ownAccount && !clientPets && !registrationRead && !clientRegistration && !registrationCancel) {
+        if (!(user instanceof Admin) && !ownAccount && !clientPets && !registrationRead && !clientRegistration && !registrationCancel && !registrationConfirm) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission for this action.");
         }
 

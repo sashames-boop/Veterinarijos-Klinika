@@ -46,8 +46,8 @@ public class RegistrationController {
     }
 
     @PostMapping("/registrations/{id}/confirm")
-    public RegistrationResponse confirmRegistration(@PathVariable("id") Integer id) {
-        return service.confirmRegistration(id);
+    public RegistrationResponse confirmRegistration(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
+        return service.confirmRegistration(user, id);
     }
     @PostMapping("/registrations/{id}/cancel")
     public RegistrationResponse cancelRegistration(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id) {
