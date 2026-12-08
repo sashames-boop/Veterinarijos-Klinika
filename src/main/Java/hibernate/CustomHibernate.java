@@ -452,6 +452,34 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
+    public List<CareService> getCompanyServices(Integer userId, Integer companyId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            User user = userId == null ? null : em.find(User.class, userId);
+            if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
+                throw new SecurityException("Service access denied.");
+            }
+
+            if (user instanceof Manager) {
+                checkManagerCompanyAccess(em, userId, companyId);
+                return em.createQuery("SELECT s FROM CareService s JOIN FETCH s.company "
+                                + "WHERE s.company.id = :companyId AND s.company.manager.id = :managerId "
+                                + "ORDER BY s.name, s.id", CareService.class)
+                        .setParameter("companyId", companyId)
+                        .setParameter("managerId", userId)
+                        .getResultList();
+            }
+
+            return em.createQuery("SELECT s FROM CareService s JOIN FETCH s.company "
+                            + "WHERE (:companyId IS NULL OR s.company.id = :companyId) "
+                            + "ORDER BY s.name, s.id", CareService.class)
+                    .setParameter("companyId", companyId)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
     public void createEditCareService(Integer userId, Integer companyId, Integer serviceId, String name, String description, ServiceType type,
                                       BigDecimal price, int durationMinutes, boolean active, List<PetType> petTypes, List<PetSize> petSizes,
                                       List<Integer> employeeIds) {

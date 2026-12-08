@@ -42,6 +42,11 @@
                 <fx:include fx:id="companies" source="companies-tab.fxml" />
             </content>
         </Tab>
+        <Tab text="Services">
+            <content>
+                <fx:include fx:id="services" source="services-tab.fxml" />
+            </content>
+        </Tab>
         </tabs>
     </TabPane>
 </VBox>

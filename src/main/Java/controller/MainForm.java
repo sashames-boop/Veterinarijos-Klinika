@@ -21,6 +21,8 @@ public class MainForm {
     @FXML
     private CompaniesController companiesController;
     @FXML
+    private ServicesController servicesController;
+    @FXML
     private Button logoutButton;
 
     public void setAdmin(Admin admin) {
@@ -30,6 +32,7 @@ public class MainForm {
         registrationsController.refreshRegistrations();
         incidentsController.refreshIncidents();
         companiesController.refreshCompanies();
+        servicesController.setAdmin(admin);
     }
 
 //    @FXML
@@ -48,6 +51,7 @@ public class MainForm {
         Scene loginScene = new Scene(FXMLLoader.load(getClass().getResource("/veterinarija/login-form.fxml")));
 
         usersController.setAdmin(null);
+        servicesController.setAdmin(null);
 
         stage.setScene(loginScene);
         stage.setTitle("Veterinary Clinic");

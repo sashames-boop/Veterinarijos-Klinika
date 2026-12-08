@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ServicesController" spacing="10">
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Button text="Refresh" onAction="#refreshServices" />
+        <TextField fx:id="searchField" promptText="Search services" HBox.hgrow="ALWAYS" />
+    </HBox>
+    <Label fx:id="companyLabel" text="Services" />
+    <TableView fx:id="servicesTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="serviceIdColumn" text="ID" prefWidth="50" />
+            <TableColumn fx:id="serviceNameColumn" text="Name" prefWidth="210" />
+            <TableColumn fx:id="serviceTypeColumn" text="Type" prefWidth="150" />
+            <TableColumn fx:id="serviceCompanyColumn" text="Company" prefWidth="200" />
+            <TableColumn fx:id="servicePriceColumn" text="Price (EUR)" prefWidth="110" />
+            <TableColumn fx:id="serviceDurationColumn" text="Duration (min)" prefWidth="120" />
+            <TableColumn fx:id="serviceActiveColumn" text="Status" prefWidth="100" />
+        </columns>
+    </TableView>
+</VBox>

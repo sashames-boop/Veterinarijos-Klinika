@@ -18,34 +18,53 @@
         </columns>
     </TableView>
 
-    <HBox spacing="10">
-        <Button text="Edit employee" onAction="#openEmployeeEdit" />
-        <Button text="Create employee" onAction="#openEmployeeRegistration" />
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <tabs>
+            <Tab text="Employees">
+                <content>
+                    <VBox spacing="10">
+                        <HBox spacing="10">
+                            <Button text="Edit employee" onAction="#openEmployeeEdit" />
+                            <Button text="Create employee" onAction="#openEmployeeRegistration" />
 
-    </HBox>
-    <TableView fx:id="employeesTable" prefHeight="180" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="employeeIdColumn" text="ID" prefWidth="50" />
-            <TableColumn fx:id="employeeNameColumn" text="Name" prefWidth="220" />
-            <TableColumn fx:id="employeeUsernameColumn" text="Username" prefWidth="180" />
-            <TableColumn fx:id="employeeRoleColumn" text="Role" prefWidth="140" />
-            <TableColumn fx:id="employeeSpecializationColumn" text="Specialization" prefWidth="220" />
-        </columns>
-    </TableView>
-
-
-    <HBox spacing="10">
-        <Button text="Confirm registration" onAction="#confirmRegistration" />
-        <Button text="Cancel registration" onAction="#cancelRegistration" />
-    </HBox>
-    <TableView fx:id="registrationsTable" prefHeight="180" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="registrationIdColumn" text="ID" prefWidth="50" />
-            <TableColumn fx:id="registrationDateTimeColumn" text="Date and time" prefWidth="170" />
-            <TableColumn fx:id="registrationPetColumn" text="Pet" prefWidth="150" />
-            <TableColumn fx:id="registrationClientColumn" text="Client" prefWidth="150" />
-            <TableColumn fx:id="registrationEmployeeColumn" text="Employee" prefWidth="200" />
-            <TableColumn fx:id="registrationStatusColumn" text="Status" prefWidth="100" />
-        </columns>
-    </TableView>
+                        </HBox>
+                        <TableView fx:id="employeesTable" prefHeight="180" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="employeeIdColumn" text="ID" prefWidth="50" />
+                                <TableColumn fx:id="employeeNameColumn" text="Name" prefWidth="220" />
+                                <TableColumn fx:id="employeeUsernameColumn" text="Username" prefWidth="180" />
+                                <TableColumn fx:id="employeeRoleColumn" text="Role" prefWidth="140" />
+                                <TableColumn fx:id="employeeSpecializationColumn" text="Specialization" prefWidth="220" />
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </content>
+            </Tab>
+            <Tab text="Registrations">
+                <content>
+                    <VBox spacing="10">
+                        <HBox spacing="10">
+                            <Button text="Confirm registration" onAction="#confirmRegistration" />
+                            <Button text="Cancel registration" onAction="#cancelRegistration" />
+                        </HBox>
+                        <TableView fx:id="registrationsTable" prefHeight="180" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="registrationIdColumn" text="ID" prefWidth="50" />
+                                <TableColumn fx:id="registrationDateTimeColumn" text="Date and time" prefWidth="170" />
+                                <TableColumn fx:id="registrationPetColumn" text="Pet" prefWidth="150" />
+                                <TableColumn fx:id="registrationClientColumn" text="Client" prefWidth="150" />
+                                <TableColumn fx:id="registrationEmployeeColumn" text="Employee" prefWidth="200" />
+                                <TableColumn fx:id="registrationStatusColumn" text="Status" prefWidth="100" />
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </content>
+            </Tab>
+            <Tab text="Services">
+                <content>
+                    <fx:include fx:id="services" source="services-tab.fxml" />
+                </content>
+            </Tab>
+        </tabs>
+    </TabPane>
 </VBox>

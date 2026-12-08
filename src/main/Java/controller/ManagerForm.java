@@ -23,6 +23,9 @@ public class ManagerForm {
     private Integer managerId;
 
     @FXML
+    private ServicesController servicesController;
+
+    @FXML
     private TableView<Company> companiesTable;
     @FXML
     private TableColumn<Company, Integer> companyIdColumn;
@@ -107,6 +110,7 @@ public class ManagerForm {
                 .addListener((observable, oldCompany, newCompany) -> {
                     refreshEmployees();
                     refreshRegistrations();
+                    servicesController.setManagerCompany(managerId, newCompany);
                 });
 
         //registration table
@@ -329,6 +333,7 @@ public class ManagerForm {
 
     public void setManager(Manager manager) {
         managerId = manager.getId();
+        servicesController.setManagerCompany(managerId, null);
         refreshCompanies();
     }
 
@@ -337,6 +342,7 @@ public class ManagerForm {
     @FXML
     private void logout() throws IOException {
         managerId = null;
+        servicesController.setManagerCompany(null, null);
         companiesTable.getItems().clear();
         employeesTable.getItems().clear();
         registrationsTable.getItems().clear();
@@ -352,6 +358,7 @@ public class ManagerForm {
         companiesTable.getItems().clear();
         employeesTable.getItems().clear();
         registrationsTable.getItems().clear();
+        servicesController.setManagerCompany(managerId, null);
 
         try {
             companiesTable.getItems().setAll(MainApp.custom.getManagerCompanies(managerId));
