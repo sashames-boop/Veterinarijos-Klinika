@@ -8,6 +8,7 @@ import jakarta.persistence.criteria.Root;
 import models.*;
 import security.Passwords;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -177,6 +178,13 @@ public class CustomHibernate extends GenericHibernate {
 
                 if (registrationCount > 0) {
                     throw new IllegalArgumentException("Employee has registrations and cannot change company at this stage.");
+                }
+
+                long serviceCount = em.createQuery("SELECT COUNT(s) FROM CareService s "
+                                + "JOIN s.employees e WHERE e.id = :employeeId", Long.class)
+                        .setParameter("employeeId", employeeId).getSingleResult();
+                if (serviceCount > 0) {
+                    throw new IllegalArgumentException("Remove employee service assignments before changing company.");
                 }
             }
 
@@ -438,6 +446,117 @@ public class CustomHibernate extends GenericHibernate {
             if (em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
             }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void createEditCareService(Integer userId, Integer companyId, Integer serviceId, String name, String description, ServiceType type,
+                                      BigDecimal price, int durationMinutes, boolean active, List<PetType> petTypes, List<PetSize> petSizes,
+                                      List<Integer> employeeIds) {
+        if (name == null || name.isBlank() || name.trim().length() > 255) {
+            throw new IllegalArgumentException("Service name is required and cannot exceed 255 characters.");
+        }
+        if (description != null && description.length() > 2000) {
+            throw new IllegalArgumentException("Description cannot exceed 2000 characters.");
+        }
+        if (type == null) {
+            throw new IllegalArgumentException("Choose a service type.");
+        }
+        if (price == null || price.signum() < 0 || price.compareTo(new BigDecimal("99999999.99")) > 0 || price.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Price must be between 0 and 99999999.99, with up to 2 decimal places.");
+        }
+        if (durationMinutes <= 0) {
+            throw new IllegalArgumentException("Duration must be greater than 0 minutes.");
+        }
+        if (petTypes == null || petTypes.isEmpty() || petSizes == null || petSizes.isEmpty() || employeeIds == null) {
+            throw new IllegalArgumentException("Choose pet types and sizes, and provide an employee list.");
+        }
+
+        List<PetType> selectedPetTypes = new ArrayList<>();
+        for (PetType petType : petTypes) {
+            if (petType == null) {
+                throw new IllegalArgumentException("Pet type cannot be empty.");
+            }
+            if (!selectedPetTypes.contains(petType)) selectedPetTypes.add(petType);
+        }
+
+        List<PetSize> selectedPetSizes = new ArrayList<>();
+        for (PetSize petSize : petSizes) {
+            if (petSize == null) {
+                throw new IllegalArgumentException("Pet size cannot be empty.");
+            }
+            if (!selectedPetSizes.contains(petSize)) selectedPetSizes.add(petSize);
+        }
+
+        List<Integer> selectedEmployeeIds = new ArrayList<>();
+        for (Integer employeeId : employeeIds) {
+            if (employeeId == null) {
+                throw new IllegalArgumentException("Employee ID cannot be empty.");
+            }
+            if (!selectedEmployeeIds.contains(employeeId)) selectedEmployeeIds.add(employeeId);
+        }
+
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            User user = userId == null ? null : em.find(User.class, userId);
+            if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
+                throw new SecurityException("Service access denied.");
+            }
+            Company company = companyId == null ? null : em.find(Company.class, companyId, LockModeType.PESSIMISTIC_READ);
+            if (company == null) {
+                throw new IllegalArgumentException("Company not found.");
+            }
+            if (user instanceof Manager) checkManagerCompanyAccess(em, userId, companyId);
+
+            CareService service = serviceId == null ? new CareService() : em.find(CareService.class, serviceId, LockModeType.PESSIMISTIC_WRITE);
+            if (service == null) {
+                throw new IllegalArgumentException("Service not found.");
+            }
+            if (serviceId != null && !service.getCompany().getId().equals(companyId)) {
+                throw new SecurityException("Service does not belong to this company.");
+            }
+
+            List<User> employees = new ArrayList<>();
+            for (Integer employeeId : selectedEmployeeIds) {
+                User employee = em.find(User.class, employeeId, LockModeType.PESSIMISTIC_READ);
+                Company employeeCompany;
+                if (employee instanceof Vet vet) {
+                    employeeCompany = vet.getCompany();
+                } else if (employee instanceof Groomer groomer) {
+                    employeeCompany = groomer.getCompany();
+                } else {
+                    throw new IllegalArgumentException("Choose a vet or groomer.");
+                }
+                if (employee.isBlocked()) {
+                    throw new IllegalArgumentException("Cannot assign a blocked employee.");
+                }
+                if (employeeCompany == null || !employeeCompany.getId().equals(companyId)) {
+                    throw new IllegalArgumentException("Employee must belong to the service company.");
+                }
+                employees.add(employee);
+            }
+
+            service.setName(name.trim());
+            service.setDescription(description == null ? null : description.trim());
+            service.setType(type);
+            service.setPrice(price);
+            service.setDurationMinutes(durationMinutes);
+            service.setActive(active);
+            service.setCompany(company);
+            service.getPetTypes().clear();
+            service.getPetTypes().addAll(selectedPetTypes);
+            service.getPetSizes().clear();
+            service.getPetSizes().addAll(selectedPetSizes);
+            service.getEmployees().clear();
+            service.getEmployees().addAll(employees);
+
+            if (serviceId == null) em.persist(service);
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e;
         } finally {
             em.close();
