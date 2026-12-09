@@ -1,0 +1,8 @@
+<resources>
+    <color name="primary">#555555</color>
+    <color name="primary_dark">#333333</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#000000</color>
+    <color name="muted">#666666</color>
+    <color name="error">#B00020</color>
+</resources>

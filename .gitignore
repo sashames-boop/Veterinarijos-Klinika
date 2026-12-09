@@ -38,3 +38,6 @@ bin/
 /target/
 ### Private execution photos ###
 /uploads/
+
+### Android build logs ###
+/android/build-*.log

@@ -312,6 +312,7 @@ public class RegistrationService {
                 registration.getService() == null ? null : registration.getService().getId(),
                 registration.getService() == null ? null : registration.getService().getName(), registration.getPetSize(),
                 registration.getStatus(), registration.getStartedAt(), registration.getFinishedAt(),
-                registration.getActions(), registration.getDistanceKm(), registration.getFed());
+                registration.getActions(), registration.getDistanceKm(), registration.getFed(),
+                registration.getService() == null ? null : registration.getService().getType());
     }
 }

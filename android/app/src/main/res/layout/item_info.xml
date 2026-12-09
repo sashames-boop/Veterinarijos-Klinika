@@ -1,0 +1,12 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingVertical="5dp">
+    <LinearLayout android:id="@+id/itemCard" android:orientation="vertical" android:background="@drawable/bg_card"
+        android:padding="16dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/itemTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/itemBody" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:textColor="@color/ink" android:textSize="15sp"/>
+        <TextView android:id="@+id/itemMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textColor="@color/muted" android:textSize="13sp"/>
+    </LinearLayout>
+</FrameLayout>
