@@ -15,6 +15,7 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 import web.controller.AccountController;
+import web.controller.CareServiceController;
 import web.controller.HealthController;
 import web.controller.PetController;
 import web.controller.RegistrationController;
@@ -57,6 +58,9 @@ public class SessionInterceptor implements HandlerInterceptor {
 
         boolean clientPets = user instanceof Client && handlerMethod.getBeanType() == PetController.class;
 
+        boolean serviceRead = handlerMethod.getBeanType() == CareServiceController.class && request.getMethod().equals("GET")
+                && (user instanceof Client || user instanceof Vet || user instanceof Groomer || user instanceof Manager);
+
         boolean registrationRead = handlerMethod.getBeanType() == RegistrationController.class && request.getMethod().equals("GET")
                 && (user instanceof Client || user instanceof Vet || user instanceof Groomer || user instanceof Manager);
         boolean clientRegistration = user instanceof Client && handlerMethod.getBeanType() == RegistrationController.class
@@ -71,7 +75,7 @@ public class SessionInterceptor implements HandlerInterceptor {
                 && (user instanceof Vet || user instanceof Groomer || user instanceof Manager);
 
         // Kitu roliu prieiga bus atveriama kartu su duomenu priklausymo patikromis.
-        if (!(user instanceof Admin) && !ownAccount && !clientPets && !registrationRead && !clientRegistration && !registrationCancel && !registrationConfirm) {
+        if (!(user instanceof Admin) && !ownAccount && !clientPets && !registrationRead && !clientRegistration && !registrationCancel && !registrationConfirm && !serviceRead) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission for this action.");
         }
 

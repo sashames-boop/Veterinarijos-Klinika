@@ -35,9 +35,9 @@ public class RegistrationController {
         return ResponseEntity.created(URI.create("/api/registrations/" + response.id())).body(response);
     }
     @PutMapping("/registrations/{id}")
-    public RegistrationResponse updateRegistration(@PathVariable("id") Integer id,
+    public RegistrationResponse updateRegistration(@RequestAttribute("currentUser") User user, @PathVariable("id") Integer id,
                                                    @Valid @RequestBody UpdateRegistrationRequest request) {
-        return service.updateRegistration(id, request);
+        return service.updateRegistration(user, id, request);
     }
     @DeleteMapping("/registrations/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

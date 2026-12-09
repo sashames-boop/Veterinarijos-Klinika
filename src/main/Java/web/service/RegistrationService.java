@@ -1,6 +1,10 @@
 package web.service;
 
 import models.*;
+import hibernate.RegistrationAvailability;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +26,8 @@ public class RegistrationService {
     private final RegistrationRepository registrations;
     private final PetRepository pets;
     private final UserRepository users;
+    @PersistenceContext
+    private EntityManager em;
 
     public RegistrationService(RegistrationRepository registrations, PetRepository pets, UserRepository users) {
         this.registrations = registrations;
@@ -96,7 +102,7 @@ public class RegistrationService {
     //CREATE REGISTRATION -------------------------------------------------------------------------------------------
     @Transactional
     public RegistrationResponse createRegistration(User user, CreateRegistrationRequest request) {
-        if (!(user instanceof Admin) && !(user instanceof Client)) {
+        if (user == null || user.isBlocked() || !(user instanceof Admin) && !(user instanceof Client)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only clients and admins can create registrations.");
         }
         validateDateTime(request.date(), request.time());
@@ -105,7 +111,25 @@ public class RegistrationService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only register your own pet.");
         }
 
-        User specialist = requireUser(request.specialistId());
+        if (request.serviceId() == null || request.petSize() == null) {
+            throw new IllegalArgumentException("Service and pet size are required.");
+        }
+        CareService service = em.find(CareService.class, request.serviceId(), LockModeType.PESSIMISTIC_READ);
+        if (service == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found.");
+        User specialist = em.find(User.class, request.specialistId(), LockModeType.PESSIMISTIC_WRITE);
+        if (specialist == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Specialist not found.");
+        if (!service.isActive() || !service.getCompany().isActive()) {
+            throw new IllegalArgumentException("Choose an active service from an active company.");
+        }
+        if (!service.getPetTypes().contains(pet.getType()) || !service.getPetSizes().contains(request.petSize())) {
+            throw new IllegalArgumentException("Service is not available for the selected pet type and size.");
+        }
+        Company company = specialist instanceof Vet vet ? vet.getCompany()
+                : specialist instanceof Groomer groomer ? groomer.getCompany() : null;
+        if (company == null || !company.getId().equals(service.getCompany().getId())
+                || service.getEmployees().stream().noneMatch(worker -> worker.getId().equals(specialist.getId()))) {
+            throw new IllegalArgumentException("Specialist must be assigned to this service and company.");
+        }
         if (pet.getOwner() == null) {
             throw new IllegalArgumentException("Choose a pet with an owner.");
         }
@@ -116,6 +140,8 @@ public class RegistrationService {
             throw new IllegalArgumentException("Choose an active specialist.");
         }
 
+        RegistrationAvailability.check(em, specialist.getId(), request.date(), request.time(), service.getDurationMinutes(), null);
+
         Registration registration;
         if (specialist instanceof Vet vet) {
             registration = new Registration(request.date(), request.time(), pet.getOwner(), pet, vet);
@@ -125,14 +151,27 @@ public class RegistrationService {
             throw new IllegalArgumentException("Choose a vet or groomer.");
         }
 
+        registration.setService(service);
+        registration.setPetSize(request.petSize());
         return toResponse(registrations.saveAndFlush(registration));
     }
 
     //UPDATE REGISTRATION -------------------------------------------------------------------------------------------
     @Transactional
-    public RegistrationResponse updateRegistration(Integer id, UpdateRegistrationRequest request) {
+    public RegistrationResponse updateRegistration(User user, Integer id, UpdateRegistrationRequest request) {
+        if (!(user instanceof Admin) || user.isBlocked()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins can edit registration time.");
+        }
         Registration registration = requireRegistration(id);
         validateDateTime(request.date(), request.time());
+        User worker = specialist(registration);
+        if (worker == null) throw new IllegalArgumentException("Registration has no specialist.");
+        em.lock(worker, LockModeType.PESSIMISTIC_WRITE);
+        em.refresh(registration, LockModeType.PESSIMISTIC_WRITE);
+        if (!registration.isCancelled()) {
+            RegistrationAvailability.check(em, worker.getId(), request.date(), request.time(),
+                    RegistrationAvailability.durationMinutes(registration), id);
+        }
         registration.setDate(request.date());
         registration.setTime(request.time());
         return toResponse(registrations.saveAndFlush(registration));
@@ -264,6 +303,8 @@ public class RegistrationService {
                 client == null ? null : client.getId(), client == null ? null : client.getName(),
                 pet == null ? null : pet.getId(), pet == null ? null : pet.getName(),
                 specialist == null ? null : specialist.getId(), specialist == null ? null : specialist.getName(),
-                type, registration.isConfirmed(), registration.isCancelled());
+                type, registration.isConfirmed(), registration.isCancelled(),
+                registration.getService() == null ? null : registration.getService().getId(),
+                registration.getService() == null ? null : registration.getService().getName(), registration.getPetSize());
     }
 }

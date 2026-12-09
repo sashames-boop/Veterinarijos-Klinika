@@ -122,7 +122,7 @@ GET {{baseUrl}}/clients/{{clientId}}/pets
 POST {{baseUrl}}/registrations
 Content-Type: application/json
 
-{"petId":{{petId}},"specialistId":{{vetId}},"date":"2026-12-10","time":"14:30"}
+{"petId":{{petId}},"specialistId":{{vetId}},"serviceId":1,"petSize":"SMALL","date":"2026-12-10","time":"14:30"}
 
 ### Registraciju filtrai: name yra augintinio vardas; visi filtrai neprivalomi
 GET {{baseUrl}}/registrations?name=Reksas&clientId={{clientId}}&specialistId={{vetId}}
@@ -200,3 +200,13 @@ DELETE {{baseUrl}}/admins/{{adminId}}
 
 ###
 DELETE {{baseUrl}}/clients/{{clientId}}
+
+
+### Services visible to the logged-in user (login first; reuse the session cookie)
+GET {{baseUrl}}/services
+
+### Search visible services by name
+GET {{baseUrl}}/services?name=check
+
+### Service details (replace 1 with an ID from the list)
+GET {{baseUrl}}/services/1

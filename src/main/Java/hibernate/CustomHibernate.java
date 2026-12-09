@@ -779,23 +779,7 @@ public class CustomHibernate extends GenericHibernate {
 
     public void createEditWorkSchedule(Integer userId, Integer companyId, Integer employeeId, Integer scheduleId, DayOfWeek dayOfWeek,
                                        LocalTime startTime, LocalTime endTime, LocalTime breakStart, LocalTime breakEnd, int capacity) {
-        if (dayOfWeek == null || startTime == null || endTime == null || !startTime.isBefore(endTime)) {
-            throw new IllegalArgumentException("Choose a day and working hours where start is before end.");
-        }
-        if (capacity <= 0) {
-            throw new IllegalArgumentException("Capacity must be greater than 0.");
-        }
-        if ((breakStart == null && breakEnd != null) || (breakStart != null && breakEnd == null)) {
-            throw new IllegalArgumentException("Enter both break times or leave both empty.");
-        }
-        if (breakStart != null && (!breakStart.isBefore(breakEnd)
-                || breakStart.isBefore(startTime) || breakEnd.isAfter(endTime))) {
-            throw new IllegalArgumentException("Break must start before it ends and fit within working hours.");
-        }
-        if (startTime.getNano() != 0 || endTime.getNano() != 0
-                || (breakStart != null && breakStart.getNano() != 0) || (breakEnd != null && breakEnd.getNano() != 0)) {
-            throw new IllegalArgumentException("Times cannot contain fractional seconds.");
-        }
+        WorkScheduleValidation.validate(dayOfWeek, startTime, endTime, breakStart, breakEnd, capacity);
 
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
