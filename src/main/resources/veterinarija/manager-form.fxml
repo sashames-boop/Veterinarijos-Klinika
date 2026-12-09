@@ -49,6 +49,7 @@
                 <content>
                     <VBox alignment="CENTER" prefHeight="368.0" prefWidth="720.0" spacing="12">
                         <HBox alignment="CENTER_RIGHT" prefHeight="50.0" prefWidth="720.0" spacing="10.0">
+                            <Button text="Registration details" onAction="#openRegistrationDetails" />
                             <Button text="Confirm registration" onAction="#confirmRegistration" />
                             <Button text="Cancel registration" onAction="#cancelRegistration" />
                             <padding>

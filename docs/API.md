@@ -144,6 +144,11 @@ Failai saugomi uploads aplanke, metaduomenys – DB; aplankas neįtraukiamas į 
 Vietą galima keisti app.upload-dir paleidimo savybe. DB ir šį aplanką atsarginei
 kopijai reikia išsaugoti kartu. DELETE paslepia metaduomenis; disko failas išlieka.
 
+Desktop registracijos detalių langas skaito tą patį aplanką. Jei API ir desktop
+paleidžiami iš skirtingų darbo aplankų, abiem paleidimams nustatyk vienodą absoliutų
+APP_UPLOAD_DIR kelią (arba JVM savybę -Dapp.upload-dir=...). Spring konfigūracijoje
+pasirinktas kitas app.upload-dir taip pat turi sutapti su desktop nustatymu.
+
 ## Žinutės
 
 - GET/POST /registrations/{id}/messages; POST kūnas text (1–4000 simbolių).

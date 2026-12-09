@@ -12,7 +12,6 @@ import java.awt.GridLayout;
 import java.util.Arrays;
 import java.util.List;
 
-/** Vienkartinis esamo administratoriaus slaptazodzio atkurimo irankis. */
 public class PasswordReset {
     public static void main(String[] args) {
         JTextField usernameField = new JTextField();

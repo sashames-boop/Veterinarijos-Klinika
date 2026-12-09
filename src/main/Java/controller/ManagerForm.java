@@ -148,6 +148,19 @@ public class ManagerForm {
     }
 
     @FXML
+    private void openRegistrationDetails() {
+        Company company = companiesTable.getSelectionModel().getSelectedItem();
+        Registration registration = registrationsTable.getSelectionModel().getSelectedItem();
+        if (company == null || registration == null) {
+            showError("Selection required", "Select a company and a registration first.");
+            return;
+        }
+        RegistrationDetailsDialog.show(registrationsTable.getScene().getWindow(), managerId,
+                company.getId(), registration.getId());
+        refreshRegistrations();
+    }
+
+    @FXML
     private void confirmRegistration() {
         changeRegistrationStatus(true);
     }

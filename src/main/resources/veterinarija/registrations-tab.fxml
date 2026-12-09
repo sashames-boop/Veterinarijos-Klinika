@@ -11,6 +11,7 @@
         <children>
             <TextField fx:id="searchField"
                        promptText="Search..." />
+            <Button onAction="#openRegistrationDetails" text="Registration details" />
             <Button onAction="#openRegistrationDelete" text="Delete registration" />
             <Button onAction="#openRegistrationEdit" text="Edit registration" />
             <Button onAction="#openRegistrationAdd" text="Add new registration" />

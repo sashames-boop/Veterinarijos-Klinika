@@ -87,6 +87,17 @@ public class RegistrationsController {
 
     }
 
+    @FXML
+    private void openRegistrationDetails() {
+        Registration registration = regTable.getSelectionModel().getSelectedItem();
+        if (registration == null) {
+            showError("Selection required", "Select a registration first.");
+            return;
+        }
+        RegistrationDetailsDialog.show(regTable.getScene().getWindow(), adminId, null, registration.getId());
+        refreshRegistrations();
+    }
+
     //REGISTRACIJU TAB-----------------------------------------------------------------------------------------------------------------------
     //PRIDETI REGISTRACIJA
     public void openRegistrationAdd(ActionEvent actionEvent) {

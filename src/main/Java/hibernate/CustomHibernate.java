@@ -365,6 +365,55 @@ public class CustomHibernate extends GenericHibernate {
     }
 
     //REGISTRATIONS ------------------------------------------------------------------------------------------------------------------------
+
+    public record RegistrationDetails(Registration registration, List<Incident> incidents,
+                                      List<RegistrationPhoto> photos) {}
+
+    public RegistrationDetails getRegistrationDetails(Integer userId, Integer companyId, Integer registrationId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            User user = userId == null ? null : em.find(User.class, userId);
+            if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
+                throw new SecurityException("Registration access denied.");
+            }
+            if (user instanceof Manager) {
+                checkManagerCompanyAccess(em, userId, companyId);
+            }
+
+            Registration registration = registrationId == null ? null : em.find(Registration.class, registrationId);
+            if (registration == null) {
+                throw new IllegalArgumentException("Registration not found.");
+            }
+
+            Company company = registration.getService() != null ? registration.getService().getCompany()
+                    : registration.getVet() != null ? registration.getVet().getCompany()
+                    : registration.getGroomer() != null ? registration.getGroomer().getCompany() : null;
+            if (companyId != null && (company == null || !companyId.equals(company.getId()))) {
+                throw new SecurityException("Registration does not belong to this company.");
+            }
+
+            // Rysiai paruosiami dialogui dar pries uzdarant EntityManager.
+            Hibernate.initialize(registration.getClient());
+            Hibernate.initialize(registration.getPet());
+            Hibernate.initialize(registration.getVet());
+            Hibernate.initialize(registration.getGroomer());
+            Hibernate.initialize(registration.getService());
+            Hibernate.initialize(company);
+
+            List<Incident> incidents = em.createQuery("SELECT i FROM Incident i "
+                            + "WHERE i.registration.id = :registrationId ORDER BY i.registrationDate, i.id", Incident.class)
+                    .setParameter("registrationId", registrationId).getResultList();
+            List<RegistrationPhoto> photos = em.createQuery("SELECT p FROM RegistrationPhoto p "
+                            + "JOIN FETCH p.uploadedBy WHERE p.registration.id = :registrationId AND p.active = true "
+                            + "ORDER BY p.createdAt, p.id", RegistrationPhoto.class)
+                    .setParameter("registrationId", registrationId).getResultList();
+
+            return new RegistrationDetails(registration, List.copyOf(incidents), List.copyOf(photos));
+        } finally {
+            em.close();
+        }
+    }
+
     public List<Registration> getManagerCompanyRegistrations(Integer managerId, Integer companyId) {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
