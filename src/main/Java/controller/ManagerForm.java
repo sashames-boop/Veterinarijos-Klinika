@@ -144,7 +144,7 @@ public class ManagerForm {
 
         registrationStatusColumn.setCellValueFactory(c ->
                 new ReadOnlyObjectWrapper<>(
-                        c.getValue().isCancelled() ? "Cancelled" : c.getValue().isConfirmed() ? "Confirmed" : "Pending"));
+                        c.getValue().getStatus().name()));
     }
 
     @FXML

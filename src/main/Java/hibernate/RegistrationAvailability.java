@@ -3,6 +3,7 @@ package hibernate;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import models.Registration;
+import models.RegistrationStatus;
 import models.WorkSchedule;
 
 import java.time.LocalDate;
@@ -21,12 +22,17 @@ public final class RegistrationAvailability {
     }
 
     public static void check(EntityManager em, Integer employeeId, String date, String time, int durationMinutes, Integer excludedRegistrationId) {
+        check(em, employeeId, date, time, durationMinutes, excludedRegistrationId, LockModeType.PESSIMISTIC_READ);
+    }
+
+    public static void check(EntityManager em, Integer employeeId, String date, String time,
+                             int durationMinutes, Integer excludedRegistrationId, LockModeType lockMode) {
         LocalDate day = LocalDate.parse(date);
         LocalTime start = LocalTime.parse(time);
         List<WorkSchedule> schedules = em.createQuery("SELECT w FROM WorkSchedule w "
                         + "WHERE w.employee.id = :employeeId AND w.dayOfWeek = :dayOfWeek", WorkSchedule.class)
                 .setParameter("employeeId", employeeId).setParameter("dayOfWeek", day.getDayOfWeek())
-                .setLockMode(LockModeType.PESSIMISTIC_READ).getResultList();
+                .setLockMode(lockMode).getResultList();
         if (schedules.isEmpty()) {
             throw new IllegalArgumentException("The employee does not work on the selected day.");
         }
@@ -38,7 +44,7 @@ public final class RegistrationAvailability {
         List<Registration> registrations = em.createQuery("SELECT r FROM Registration r LEFT JOIN FETCH r.service "
                         + "WHERE (r.vet.id = :employeeId OR r.groomer.id = :employeeId) "
                         + "AND (r.cancelled = false OR r.cancelled IS NULL)", Registration.class)
-                .setParameter("employeeId", employeeId).setLockMode(LockModeType.PESSIMISTIC_READ).getResultList();
+                .setParameter("employeeId", employeeId).setLockMode(lockMode).getResultList();
         checkCapacity(schedule.getCapacity(), registrations, day.atTime(start), durationMinutes, excludedRegistrationId);
     }
 
@@ -51,7 +57,7 @@ public final class RegistrationAvailability {
         List<LocalDateTime> points = new ArrayList<>();
         points.add(start);
         for (Registration registration : registrations) {
-            if (registration.isCancelled() || registration.getId() != null && registration.getId().equals(excludedRegistrationId)) continue;
+            if (registration.isCancelled() || registration.getStatus() == RegistrationStatus.COMPLETED || registration.getId() != null && registration.getId().equals(excludedRegistrationId)) continue;
             LocalDateTime existingStart;
             try {
                 existingStart = LocalDate.parse(registration.getDate()).atTime(LocalTime.parse(registration.getTime()));

@@ -21,6 +21,7 @@ public class WorkScheduleController {
         ScheduleResponse result = service.save(user, employeeId, null, request);
         return ResponseEntity.created(URI.create("/api/employees/" + employeeId + "/schedule/" + result.id())).body(result);
     }
+    @GetMapping("/{id}") public ScheduleResponse get(@RequestAttribute("currentUser") User user,@PathVariable Integer employeeId,@PathVariable Integer id){return service.get(user,employeeId,id);}
     @PutMapping("/{id}") public ScheduleResponse update(@RequestAttribute("currentUser") User user, @PathVariable Integer employeeId,
             @PathVariable Integer id, @Valid @RequestBody ScheduleRequest request) {
         return service.save(user, employeeId, id, request);

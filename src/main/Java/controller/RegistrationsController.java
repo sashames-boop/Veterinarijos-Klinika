@@ -79,12 +79,7 @@ public class RegistrationsController {
         });
         statusColumn.setCellValueFactory(c -> {
             Registration registration = c.getValue();
-            String status = "Pending";
-            if (registration.isCancelled()) {
-                status = "Cancelled";
-            } else if (registration.isConfirmed()) {
-                status = "Confirmed";
-            }
+            String status = registration.getStatus().name();
             return new ReadOnlyObjectWrapper<>(status);
         });
 
@@ -215,7 +210,7 @@ public class RegistrationsController {
             } catch (DateTimeParseException e) {
                 event.consume();
                 showError("Invalid data", "Enter a valid time (HH:mm).");
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 event.consume();
                 showError("Cannot save registration", e.getMessage());
             } catch (SecurityException e) {

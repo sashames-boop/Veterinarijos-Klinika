@@ -32,6 +32,13 @@ public class WorkScheduleService {
                 .setParameter("id", employeeId).getResultList().stream()
                 .sorted(Comparator.comparing(WorkSchedule::getDayOfWeek)).map(this::response).toList();
     }
+    public ScheduleResponse get(User user,Integer employeeId,Integer id) {
+        employee(user,employeeId,LockModeType.NONE);
+        WorkSchedule w=em.find(WorkSchedule.class,id);
+        if(w==null||!w.getEmployee().getId().equals(employeeId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Schedule not found.");
+        return response(w);
+    }
     @Transactional
     public ScheduleResponse save(User user, Integer employeeId, Integer id, ScheduleRequest request) {
         WorkScheduleValidation.validate(request.dayOfWeek(), request.startTime(), request.endTime(),

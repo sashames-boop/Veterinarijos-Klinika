@@ -172,6 +172,9 @@ public class RegistrationService {
             RegistrationAvailability.check(em, worker.getId(), request.date(), request.time(),
                     RegistrationAvailability.durationMinutes(registration), id);
         }
+        if (registration.getStatus() == RegistrationStatus.IN_PROGRESS || registration.getStatus() == RegistrationStatus.COMPLETED) {
+            throw new IllegalStateException("Started or completed registrations cannot be rescheduled.");
+        }
         registration.setDate(request.date());
         registration.setTime(request.time());
         return toResponse(registrations.saveAndFlush(registration));
@@ -183,6 +186,7 @@ public class RegistrationService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only specialists, managers and admins can confirm registrations.");
         }
         Registration registration = requireRegistration(id);
+        em.refresh(registration, LockModeType.PESSIMISTIC_WRITE);
         checkRegistrationAccess(user, registration);
         if (registration.isCancelled()) {
             throw new IllegalArgumentException("Cancelled appointments cannot be confirmed.");
@@ -194,6 +198,7 @@ public class RegistrationService {
     @Transactional
     public RegistrationResponse cancelRegistration(User user, Integer id) {
         Registration registration = requireRegistration(id);
+        em.refresh(registration, LockModeType.PESSIMISTIC_WRITE);
         checkRegistrationAccess(user, registration);
         registration.cancel();
         return toResponse(registrations.saveAndFlush(registration));
@@ -305,6 +310,8 @@ public class RegistrationService {
                 specialist == null ? null : specialist.getId(), specialist == null ? null : specialist.getName(),
                 type, registration.isConfirmed(), registration.isCancelled(),
                 registration.getService() == null ? null : registration.getService().getId(),
-                registration.getService() == null ? null : registration.getService().getName(), registration.getPetSize());
+                registration.getService() == null ? null : registration.getService().getName(), registration.getPetSize(),
+                registration.getStatus(), registration.getStartedAt(), registration.getFinishedAt(),
+                registration.getActions(), registration.getDistanceKm(), registration.getFed());
     }
 }

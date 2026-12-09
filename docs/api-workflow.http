@@ -1,0 +1,217 @@
+# Visa Android darbo eiga. Skaityk API.md; užklausos keičia tikrą DB.
+# Kiekvieną užklausą vykdyk atskirai. HTTP klientas turi saugoti sesijos slapuką.
+# Keičiant rolę, pakartok login. ID ir paskyrų duomenis pakeisk savais.
+@baseUrl = http://localhost:8080/api
+@clientUsername = client
+@workerUsername = vet
+@managerUsername = manager
+@password = REPLACE_ME
+@companyId = 0
+@serviceId = 0
+@employeeId = 0
+@petId = 0
+@registrationId = 0
+@scheduleId = 0
+@messageId = 0
+@photoId = 0
+@reviewId = 0
+@commentId = 0
+@date = 2026-12-14
+
+### Vadovo sesija: savo įmonės vietos ir paslaugos vietos nustatymas
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{"username":"{{managerUsername}}","password":"{{password}}"}
+
+###
+PATCH {{baseUrl}}/companies/{{companyId}}/coordinates
+Content-Type: application/json
+
+{"latitude":54.6872,"longitude":25.2797}
+
+###
+PATCH {{baseUrl}}/services/{{serviceId}}/location
+Content-Type: application/json
+
+{"location":"OUTDOORS"}
+
+### Darbo grafikas. Jei pirmadienis jau sukurtas, naudok PUT su scheduleId.
+POST {{baseUrl}}/employees/{{employeeId}}/schedule
+Content-Type: application/json
+
+{"dayOfWeek":"MONDAY","startTime":"09:00","endTime":"17:00","breakStart":null,"breakEnd":null,"capacity":1}
+
+###
+GET {{baseUrl}}/employees/{{employeeId}}/schedule
+
+###
+PUT {{baseUrl}}/employees/{{employeeId}}/schedule/{{scheduleId}}
+Content-Type: application/json
+
+{"dayOfWeek":"MONDAY","startTime":"09:00","endTime":"17:00","breakStart":null,"breakEnd":null,"capacity":1}
+
+### Kliento sesija
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{"username":"{{clientUsername}}","password":"{{password}}"}
+
+###
+GET {{baseUrl}}/me
+
+###
+GET {{baseUrl}}/companies
+
+### Visi paieškos kriterijai vienoje užklausoje; nenaudojamus pašalink.
+# minRating pašalink, jei įmonė/darbuotojai dar neturi atsiliepimų.
+GET {{baseUrl}}/services?name=&type=WALKING&minPrice=0&maxPrice=100&city=Vilnius&latitude=54.6872&longitude=25.2797&maxDistanceKm=30&date={{date}}&time=09:00&petType=DOG&petSize=SMALL&minDurationMinutes=15&maxDurationMinutes=120&minRating=1&location=OUTDOORS&available=true&sort=distance
+
+###
+GET {{baseUrl}}/services/{{serviceId}}
+
+### Viešas teikėjo profilis
+GET {{baseUrl}}/employees/{{employeeId}}
+
+### Konkretūs laisvi laikai pasirinktam darbuotojui
+GET {{baseUrl}}/services/{{serviceId}}/availability?date={{date}}&employeeId={{employeeId}}&stepMinutes=30
+
+### Mano augintiniai
+GET {{baseUrl}}/pets
+
+### ID iš atsakymo perkelk į registrationId
+POST {{baseUrl}}/registrations
+Content-Type: application/json
+
+{"petId":{{petId}},"specialistId":{{employeeId}},"serviceId":{{serviceId}},"petSize":"SMALL","date":"{{date}}","time":"09:00"}
+
+###
+GET {{baseUrl}}/registrations
+
+### Žinutės ID perkelk į messageId
+POST {{baseUrl}}/registrations/{{registrationId}}/messages
+Content-Type: application/json
+
+{"text":"Ar reikia atsinešti gyvūno maistą?"}
+
+###
+GET {{baseUrl}}/registrations/{{registrationId}}/messages
+
+###
+PUT {{baseUrl}}/messages/{{messageId}}
+Content-Type: application/json
+
+{"text":"Ar reikia atsinešti gyvūno maistą ir pavadėlį?"}
+
+### Darbuotojo sesija
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{"username":"{{workerUsername}}","password":"{{password}}"}
+
+###
+GET {{baseUrl}}/registrations/{{registrationId}}/messages/unread-count
+
+###
+POST {{baseUrl}}/registrations/{{registrationId}}/messages/read
+
+###
+POST {{baseUrl}}/registrations/{{registrationId}}/messages
+Content-Type: application/json
+
+{"text":"Pavadėlį atsineškite, maisto turime."}
+
+###
+POST {{baseUrl}}/registrations/{{registrationId}}/confirm
+
+###
+POST {{baseUrl}}/registrations/{{registrationId}}/start
+
+### distanceKm pildomas tik WALKING paslaugai
+PUT {{baseUrl}}/registrations/{{registrationId}}/execution
+Content-Type: application/json
+
+{"actions":"Gyvūnas išvestas pasivaikščioti ir pamaitintas.","distanceKm":2.4,"fed":true}
+
+### Pasirinktinai, jei iškilo problema
+POST {{baseUrl}}/registrations/{{registrationId}}/incidents
+Content-Type: application/json
+
+{"comment":"Gyvūnas atsisakė maisto."}
+
+### Pakeisk failo kelią savo JPEG/PNG failu. Jo ID -> photoId.
+POST {{baseUrl}}/registrations/{{registrationId}}/photos
+Content-Type: multipart/form-data; boundary=PhotoBoundary
+
+--PhotoBoundary
+Content-Disposition: form-data; name="file"; filename="pet.jpg"
+Content-Type: image/jpeg
+
+< ./pet.jpg
+--PhotoBoundary--
+
+###
+GET {{baseUrl}}/registrations/{{registrationId}}/photos
+
+###
+GET {{baseUrl}}/photos/{{photoId}}
+
+###
+POST {{baseUrl}}/registrations/{{registrationId}}/complete
+
+### Darbuotojas įvertina klientą ir gyvūno elgesį
+POST {{baseUrl}}/registrations/{{registrationId}}/reviews
+Content-Type: application/json
+
+{"target":"CLIENT","rating":5,"petRating":4,"comment":"Sklandus bendravimas."}
+
+### Vėl kliento sesija
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{"username":"{{clientUsername}}","password":"{{password}}"}
+
+### Klientas renkasi EMPLOYEE arba COMPANY, vieną kartą šiai registracijai
+POST {{baseUrl}}/registrations/{{registrationId}}/reviews
+Content-Type: application/json
+
+{"target":"EMPLOYEE","rating":5,"comment":"Puiki priežiūra."}
+
+###
+GET {{baseUrl}}/registrations/{{registrationId}}/reviews
+
+###
+GET {{baseUrl}}/registrations/{{registrationId}}/ratings
+
+###
+GET {{baseUrl}}/employees/{{employeeId}}/rating
+
+###
+GET {{baseUrl}}/companies/{{companyId}}/reviews
+
+### Viešas klausimas. Atsakymo ID -> commentId.
+POST {{baseUrl}}/comments
+Content-Type: application/json
+
+{"companyId":{{companyId}},"text":"Ar priimate ir savaitgaliais?"}
+
+### Atsakyti galima bet kokio gylio komentarui
+POST {{baseUrl}}/comments
+Content-Type: application/json
+
+{"parentId":{{commentId}},"text":"Patikslinu: domina sekmadienis."}
+
+###
+GET {{baseUrl}}/comments?companyId={{companyId}}
+
+###
+PUT {{baseUrl}}/comments/{{commentId}}
+Content-Type: application/json
+
+{"text":"Ar priimate sekmadieniais?"}
+
+### Atsijungimas
+POST {{baseUrl}}/logout
+
+### Atskirai išbandyk su nauja, dar nepradėta registracija
+# POST {{baseUrl}}/registrations/{{registrationId}}/cancel

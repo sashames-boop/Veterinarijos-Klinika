@@ -17,6 +17,10 @@
     <class>models.Company</class>
     <class>models.CareService</class>
     <class>models.WorkSchedule</class>
+    <class>models.RegistrationMessage</class>
+    <class>models.RegistrationPhoto</class>
+    <class>models.Review</class>
+    <class>models.ProfileComment</class>
     <properties>
       <property name="jakarta.persistence.jdbc.driver"
                 value="com.mysql.cj.jdbc.Driver"/>

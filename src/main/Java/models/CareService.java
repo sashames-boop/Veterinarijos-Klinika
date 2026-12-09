@@ -19,6 +19,8 @@ public class CareService {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ServiceType type;
+    @Enumerated(EnumType.STRING)
+    private ServiceLocation location;
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
     @Column(name = "duration_minutes", nullable = false)
@@ -67,6 +69,9 @@ public class CareService {
 
     public ServiceType getType() { return type; }
     public void setType(ServiceType type) { this.type = type; }
+
+    public ServiceLocation getLocation() { return location == null ? ServiceLocation.AT_COMPANY : location; }
+    public void setLocation(ServiceLocation location) { this.location = location; }
 
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }

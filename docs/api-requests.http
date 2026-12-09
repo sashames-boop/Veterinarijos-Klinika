@@ -1,4 +1,5 @@
-# Paleisk web.VetWebApp. Visi keliai prasideda /api.
+# Pilna Android darbo eiga ir roliu sesijos: api-workflow.http; sutartis: API.md.
+# Pirmiausia paleisk desktop schemos atnaujinimui, tada web.VetWebApp. Visi keliai prasideda /api.
 # POST sukuria irasus tikroje DB. Kiekviena uzklausa vykdyk atskirai.
 # Po POST nukopijuok atsakymo id i atitinkama kintamaji zemiau.
 # ID 0 yra vietos rezervavimas, o ne egzistuojancio iraso pavyzdys.
@@ -11,6 +12,7 @@
 @petId = 0
 @registrationId = 0
 @incidentId = 0
+@serviceId = 0
 
 ### Serveris
 GET {{baseUrl}}/health
@@ -21,6 +23,7 @@ Content-Type: application/json
 
 {"name":"API Klientas","phone":"+37060000001","username":"api_client_demo","password":"Testas123!","email":"api@example.com"}
 
+### Toliau vartotoju administravimui reikia Admin sesijos (POST /login).
 ### Vartotoju ir klientu sarasai bei filtravimas
 GET {{baseUrl}}/users?name=API
 
@@ -122,7 +125,7 @@ GET {{baseUrl}}/clients/{{clientId}}/pets
 POST {{baseUrl}}/registrations
 Content-Type: application/json
 
-{"petId":{{petId}},"specialistId":{{vetId}},"serviceId":1,"petSize":"SMALL","date":"2026-12-10","time":"14:30"}
+{"petId":{{petId}},"specialistId":{{vetId}},"serviceId":{{serviceId}},"petSize":"SMALL","date":"2026-12-10","time":"14:30"}
 
 ### Registraciju filtrai: name yra augintinio vardas; visi filtrai neprivalomi
 GET {{baseUrl}}/registrations?name=Reksas&clientId={{clientId}}&specialistId={{vetId}}
@@ -180,6 +183,7 @@ GET {{baseUrl}}/account-types
 
 ### Bandomuju irasu salinimas: pirmiausia registracija, tada augintinis, tada paskyros.
 # Sekmingas DELETE grazina 204 be JSON. Po jo GET turi grazinti 404.
+# Registracijos su zinutemis / nuotraukomis / atsiliepimais nesalinamos (409): naudok cancel iki vykdymo.
 # Paskyros su augintiniais / registracijomis ir augintiniai su registracijomis nesalinami (400).
 DELETE {{baseUrl}}/registrations/{{registrationId}}
 

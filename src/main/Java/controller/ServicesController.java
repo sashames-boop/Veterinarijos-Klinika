@@ -150,8 +150,7 @@ public class ServicesController {
         });
         TableColumn<Registration, String> statusColumn = new TableColumn<>("Status");
         statusColumn.setPrefWidth(100);
-        statusColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().isCancelled()
-                ? "Cancelled" : c.getValue().isConfirmed() ? "Confirmed" : "Pending"));
+        statusColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getStatus().name()));
 
         historyTable.getColumns().setAll(List.of(idColumn, dateColumn, petColumn, sizeColumn,
                 clientColumn, employeeColumn, statusColumn));

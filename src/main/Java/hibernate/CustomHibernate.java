@@ -214,6 +214,9 @@ public class CustomHibernate extends GenericHibernate {
                 RegistrationAvailability.check(em, employee.getId(), date, time,
                         RegistrationAvailability.durationMinutes(registration), registrationId);
             }
+            if (registration.getStatus() == RegistrationStatus.IN_PROGRESS || registration.getStatus() == RegistrationStatus.COMPLETED) {
+                throw new IllegalStateException("Started or completed registrations cannot be rescheduled.");
+            }
             registration.setDate(date);
             registration.setTime(time);
             em.getTransaction().commit();

@@ -13,7 +13,11 @@ public class Incident {
     private LocalDateTime modificationDate;
     @Enumerated(EnumType.STRING)
     private IncidentStatus status;
+    @Column(length = 4000)
     private String comment;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "registration_id")
+    private Registration registration;
 
 
     public Incident() {}
@@ -29,6 +33,8 @@ public class Incident {
 
     //Geteriai ir Setteriai
     public int getId() { return id; }
+    public Registration getRegistration() { return registration; }
+    public void setRegistration(Registration registration) { this.registration = registration; }
 
     public LocalDateTime getRegistrationDate() { return registrationDate; }
     public void setRegistrationDate(LocalDateTime registrationDate) { this.registrationDate = registrationDate; }

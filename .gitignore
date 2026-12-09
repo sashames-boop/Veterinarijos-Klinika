@@ -36,3 +36,5 @@ bin/
 !.env.example
 
 /target/
+### Private execution photos ###
+/uploads/
