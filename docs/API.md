@@ -213,3 +213,39 @@ lokalios HTTP užklausos tikriems Spring MVC
 valdikliams ir sesijų interceptor’iui su atminties duomenų pakaitalais;
 Hibernate modelių DDL ir HQL patikra be JDBC ryšio.
 Tai nepakeičia bandymo su tavo MySQL schema ir vėliau prijungta Android programėle.
+
+
+## Desktop papildymai
+
+Desktop ir toliau jungiasi prie bendros DB per CustomHibernate, ne per HTTP.
+Nauji dialogai naudoja tuos pačius RegistrationMessage, ProfileComment ir Review
+modelius kaip REST API. Naujos schemos ar naujų programos priklausomybių nereikia.
+
+- Vadovas: Registrations → Registration details → Messages. Gali siųsti,
+  redaguoti ir šalinti savo žinutes. Refresh atnaujina pokalbį, Mark as read
+  įrašo perskaitymo laiką. Neperskaitytos žinutės paryškintos; pasirinkus žinutę
+  matomi kitų dalyvių perskaitymo laikai ir jų naudotojų ID.
+- Administratorius tuo pačiu keliu peržiūri ir šalina registracijos žinutes.
+  Jis nėra pokalbio dalyvis, todėl nesiunčia žinučių ir nekeičia perskaitymo būsenos.
+- Administratoriaus viršuje Comments atidaro visų profilių komentarus su paieška.
+  Parent ID rodo, kuriam komentarui atsakyta. Delete selected išvalo tekstą ir
+  pažymi deleted=true; atsakymai bei jų ryšiai išlieka. Svetimų autorių tekstai
+  neperrašomi ir nekuriami jų vardu.
+- Reviews atidaro visus atsiliepimus. Hide / restore selected keičia active;
+  paslėptas tekstas išlieka administratoriui, o vieši API sąrašai ir vidurkiai
+  apima tik aktyvius atsiliepimus.
+- Paslaugos Create / Edit lange Location pasirenkama AT_COMPANY, AT_CLIENT
+  arba OUTDOORS. Įmonės Create / Edit lange galima įrašyti Latitude ir Longitude.
+  Abi koordinatės neprivalomos, tačiau pildomos kartu; tikrinamos ribos ±90 / ±180.
+
+Klasės: RegistrationMessagesDialog, CommentsDialog, ReviewsDialog kuria langus;
+DialogUtils apjungia smulkius bendrus lentelių ir klaidų rodymo veiksmus.
+CustomHibernate tikrina aktyvią rolę ir įmonės / registracijos priklausomybę
+kiekvienos naujos duomenų operacijos metu. Android pokalbis ir desktop mato
+bendrus įrašus; pakeitimus kitame įrenginyje reikia atnaujinti per Refresh.
+
+Paleidus Maven test vykdomi 10 DesktopFeaturesTest bandymų su atskira H2
+atminties DB: įmonių ribojimas, blokavimas, žinučių nuosavybė ir perskaitymo
+laikai, komentarų atsakymų išsaugojimas, atsiliepimų aktyvumas ir paslaugos vieta.
+H2 yra tik test priklausomybė; tavo MySQL bandymuose nenaudojama.
+JavaFX langų ir Android tarpusavio veikimą dar patikrink rankiniu būdu.

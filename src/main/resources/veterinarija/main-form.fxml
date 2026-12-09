@@ -9,6 +9,8 @@
     <HBox alignment="CENTER_LEFT" spacing="10">
 <!--        <Button text="Refresh" onAction="#refresh" />-->
         <Button fx:id="logoutButton" text="Sign out" onAction="#logout" />
+        <Button text="Comments" onAction="#openComments" />
+        <Button text="Reviews" onAction="#openReviews" />
     </HBox>
 
     <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">

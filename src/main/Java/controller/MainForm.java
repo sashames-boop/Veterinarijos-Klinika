@@ -10,6 +10,7 @@ import models.Admin;
 import java.io.IOException;
 
 public class MainForm {
+    private Integer adminId;
     @FXML
     private UsersController usersController;
     @FXML
@@ -26,6 +27,7 @@ public class MainForm {
     private Button logoutButton;
 
     public void setAdmin(Admin admin) {
+        adminId = admin == null ? null : admin.getId();
         usersController.setAdmin(admin);
         companiesController.setAdmin(admin);
         registrationsController.setAdmin(admin);
@@ -47,11 +49,22 @@ public class MainForm {
 //    }
 
     @FXML
+    private void openComments() {
+        CommentsDialog.show(logoutButton.getScene().getWindow(), adminId);
+    }
+
+    @FXML
+    private void openReviews() {
+        ReviewsDialog.show(logoutButton.getScene().getWindow(), adminId);
+    }
+
+    @FXML
     private void logout() throws IOException {
         Stage stage = (Stage) logoutButton.getScene().getWindow();
 
         Scene loginScene = new Scene(FXMLLoader.load(getClass().getResource("/veterinarija/login-form.fxml")));
 
+        adminId = null;
         usersController.setAdmin(null);
         companiesController.setAdmin(null);
         registrationsController.setAdmin(null);

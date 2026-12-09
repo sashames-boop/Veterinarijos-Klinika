@@ -258,6 +258,9 @@ public class ServicesController {
         ComboBox<ServiceType> typeField = new ComboBox<>();
         typeField.getItems().setAll(ServiceType.values());
         typeField.getSelectionModel().selectFirst();
+        ComboBox<ServiceLocation> locationField = new ComboBox<>();
+        locationField.getItems().setAll(ServiceLocation.values());
+        locationField.setValue(ServiceLocation.AT_COMPANY);
         TextField priceField = new TextField();
         priceField.setPromptText("e.g. 25.50");
         TextField durationField = new TextField();
@@ -291,6 +294,7 @@ public class ServicesController {
             nameField.setText(serviceForEdit.getName());
             descriptionField.setText(serviceForEdit.getDescription());
             typeField.setValue(serviceForEdit.getType());
+            locationField.setValue(serviceForEdit.getLocation());
             priceField.setText(serviceForEdit.getPrice().toPlainString());
             durationField.setText(String.valueOf(serviceForEdit.getDurationMinutes()));
             activeField.setSelected(serviceForEdit.isActive());
@@ -313,7 +317,8 @@ public class ServicesController {
         grid.addRow(6, new Label("Pet types:"), petTypesField);
         grid.addRow(7, new Label("Pet sizes:"), petSizesField);
         grid.addRow(8, new Label("Employees (optional):"), employeesField);
-        grid.add(new Label("Use Ctrl or Shift to select several items."), 0, 9, 2, 1);
+        grid.addRow(9, new Label("Location:"), locationField);
+        grid.add(new Label("Use Ctrl or Shift to select several items."), 0, 10, 2, 1);
 
         ScrollPane scrollPane = new ScrollPane(grid);
         scrollPane.setFitToWidth(true);
@@ -326,7 +331,7 @@ public class ServicesController {
                 BigDecimal price = new BigDecimal(priceField.getText().trim().replace(',', '.'));
                 int duration = Integer.parseInt(durationField.getText().trim());
                 custom.createEditCareService(userId, company.getId(), editing ? serviceForEdit.getId() : null,
-                        nameField.getText(), descriptionField.getText(), typeField.getValue(), price, duration,
+                        nameField.getText(), descriptionField.getText(), typeField.getValue(), locationField.getValue(), price, duration,
                         activeField.isSelected(), new ArrayList<>(petTypesField.getSelectionModel().getSelectedItems()),
                         new ArrayList<>(petSizesField.getSelectionModel().getSelectedItems()),
                         employeesField.getSelectionModel().getSelectedItems().stream().map(User::getId).toList());

@@ -61,7 +61,10 @@ final class RegistrationDetailsDialog {
         refreshButton.setOnAction(event -> {
             if (!refreshDetails()) dialog.close();
         });
-        HBox buttons = new HBox(10, refreshButton);
+        Button messagesButton = new Button("Messages");
+        messagesButton.setOnAction(event -> RegistrationMessagesDialog.show(dialog.getDialogPane().getScene().getWindow(),
+                userId, companyId, registrationId));
+        HBox buttons = new HBox(10, refreshButton, messagesButton);
         buttons.setAlignment(Pos.CENTER_RIGHT);
         buttons.setPadding(new Insets(10));
 

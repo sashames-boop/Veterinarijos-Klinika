@@ -146,6 +146,10 @@ public class CompaniesController {
         cityField.setPromptText("e.g. Vilnius");
         TextField addressField = new TextField();
         addressField.setPromptText("e.g. Gedimino pr. 10");
+        TextField latitudeField = new TextField();
+        latitudeField.setPromptText("Optional, e.g. 54.6872");
+        TextField longitudeField = new TextField();
+        longitudeField.setPromptText("Optional, e.g. 25.2797");
         ComboBox<Manager> managerChoice = new ComboBox<>();
         managerChoice.setPromptText("Select manager");
 
@@ -170,6 +174,8 @@ public class CompaniesController {
             nameField.setText(companyForEdit.getName());
             cityField.setText(companyForEdit.getCity());
             addressField.setText(companyForEdit.getAddress());
+            latitudeField.setText(companyForEdit.getLatitude() == null ? "" : companyForEdit.getLatitude().toString());
+            longitudeField.setText(companyForEdit.getLongitude() == null ? "" : companyForEdit.getLongitude().toString());
 
             managerChoice.getItems().stream()
                     .filter(manager -> manager.getId().equals(
@@ -186,6 +192,8 @@ public class CompaniesController {
         grid.addRow(1, new Label("City:"), cityField);
         grid.addRow(2, new Label("Address:"), addressField);
         grid.addRow(3, new Label("Manager:"), managerChoice);
+        grid.addRow(4, new Label("Latitude:"), latitudeField);
+        grid.addRow(5, new Label("Longitude:"), longitudeField);
 
         dialog.getDialogPane().setContent(grid);
 
@@ -209,7 +217,15 @@ public class CompaniesController {
                 throw new IllegalArgumentException("Select a manager.");
             }
 
-            return new Company(name, city, address, manager);
+            Double latitude = optionalCoordinate(latitudeField.getText(), 90);
+            Double longitude = optionalCoordinate(longitudeField.getText(), 180);
+            if ((latitude == null) != (longitude == null)) {
+                throw new IllegalArgumentException("Enter both coordinates or leave both empty.");
+            }
+            Company company = new Company(name, city, address, manager);
+            company.setLatitude(latitude);
+            company.setLongitude(longitude);
+            return company;
         });
 
         // jie patvritinatas tada issaugome
@@ -227,6 +243,8 @@ public class CompaniesController {
                     company.setName(new_company.getName());
                     company.setCity(new_company.getCity());
                     company.setAddress(new_company.getAddress());
+                    company.setLatitude(new_company.getLatitude());
+                    company.setLongitude(new_company.getLongitude());
                     company.setManager(new_company.getManager());
 
                     custom.update(company);

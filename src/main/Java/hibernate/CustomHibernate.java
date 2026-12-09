@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -369,28 +370,38 @@ public class CustomHibernate extends GenericHibernate {
     public record RegistrationDetails(Registration registration, List<Incident> incidents,
                                       List<RegistrationPhoto> photos) {}
 
+    private Registration findDesktopRegistration(EntityManager em, Integer userId, Integer companyId,
+                                                 Integer registrationId, LockModeType lockMode) {
+        User user = userId == null ? null : em.find(User.class, userId);
+        if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
+            throw new SecurityException("Registration access denied.");
+        }
+        if (user instanceof Manager) {
+            checkManagerCompanyAccess(em, userId, companyId);
+        }
+
+        Registration registration = registrationId == null ? null : em.find(Registration.class, registrationId, lockMode);
+        if (registration == null) {
+            throw new IllegalArgumentException("Registration not found.");
+        }
+
+        Company company = registration.getService() != null ? registration.getService().getCompany()
+                : registration.getVet() != null ? registration.getVet().getCompany()
+                : registration.getGroomer() != null ? registration.getGroomer().getCompany() : null;
+        if (companyId != null && (company == null || !companyId.equals(company.getId()))) {
+            throw new SecurityException("Registration does not belong to this company.");
+        }
+
+        return registration;
+    }
+
     public RegistrationDetails getRegistrationDetails(Integer userId, Integer companyId, Integer registrationId) {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
-            User user = userId == null ? null : em.find(User.class, userId);
-            if (!(user instanceof Admin || user instanceof Manager) || user.isBlocked()) {
-                throw new SecurityException("Registration access denied.");
-            }
-            if (user instanceof Manager) {
-                checkManagerCompanyAccess(em, userId, companyId);
-            }
-
-            Registration registration = registrationId == null ? null : em.find(Registration.class, registrationId);
-            if (registration == null) {
-                throw new IllegalArgumentException("Registration not found.");
-            }
-
+            Registration registration = findDesktopRegistration(em, userId, companyId, registrationId, LockModeType.NONE);
             Company company = registration.getService() != null ? registration.getService().getCompany()
                     : registration.getVet() != null ? registration.getVet().getCompany()
                     : registration.getGroomer() != null ? registration.getGroomer().getCompany() : null;
-            if (companyId != null && (company == null || !companyId.equals(company.getId()))) {
-                throw new SecurityException("Registration does not belong to this company.");
-            }
 
             // Rysiai paruosiami dialogui dar pries uzdarant EntityManager.
             Hibernate.initialize(registration.getClient());
@@ -413,6 +424,176 @@ public class CustomHibernate extends GenericHibernate {
             em.close();
         }
     }
+
+    // MESSAGES ----------------------------------------------------------------------------------------------------------------------------
+    public List<RegistrationMessage> getRegistrationMessages(Integer userId, Integer companyId, Integer registrationId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            findDesktopRegistration(em, userId, companyId, registrationId, LockModeType.NONE);
+            List<RegistrationMessage> messages = em.createQuery("SELECT m FROM RegistrationMessage m "
+                            + "JOIN FETCH m.sender WHERE m.registration.id = :id ORDER BY m.sentAt, m.id", RegistrationMessage.class)
+                    .setParameter("id", registrationId).getResultList();
+            messages.forEach(message -> Hibernate.initialize(message.getReadAt()));
+            return messages;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void createEditRegistrationMessage(Integer userId, Integer companyId, Integer registrationId,
+                                              Integer messageId, String text) {
+        if (text == null || text.isBlank() || text.trim().length() > 4000) {
+            throw new IllegalArgumentException("Message must contain between 1 and 4000 characters.");
+        }
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            Registration registration = findDesktopRegistration(em, userId, companyId, registrationId, LockModeType.PESSIMISTIC_READ);
+            User user = em.find(User.class, userId);
+            if (!(user instanceof Manager)) throw new SecurityException("Only the company manager can send desktop messages.");
+
+            RegistrationMessage message;
+            if (messageId == null) {
+                message = new RegistrationMessage();
+                message.setRegistration(registration);
+                message.setSender(user);
+            } else {
+                message = findRegistrationMessage(em, registrationId, messageId);
+                if (!message.getSender().getId().equals(userId)) throw new SecurityException("Only the sender can edit a message.");
+                if (message.isDeleted()) throw new IllegalArgumentException("Message is deleted.");
+                message.setEditedAt(LocalDateTime.now());
+                message.getReadAt().clear();
+            }
+            message.setText(text.trim());
+            message.getReadAt().put(userId, message.getEditedAt() == null ? message.getSentAt() : message.getEditedAt());
+            if (messageId == null) em.persist(message);
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    private RegistrationMessage findRegistrationMessage(EntityManager em, Integer registrationId, Integer messageId) {
+        RegistrationMessage message = messageId == null ? null : em.find(RegistrationMessage.class, messageId, LockModeType.PESSIMISTIC_WRITE);
+        if (message == null) throw new IllegalArgumentException("Message not found.");
+        if (!message.getRegistration().getId().equals(registrationId)) throw new SecurityException("Message does not belong to this registration.");
+        return message;
+    }
+
+    public void deleteRegistrationMessage(Integer userId, Integer companyId, Integer registrationId, Integer messageId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            findDesktopRegistration(em, userId, companyId, registrationId, LockModeType.PESSIMISTIC_READ);
+            RegistrationMessage message = findRegistrationMessage(em, registrationId, messageId);
+            if (!(em.find(User.class, userId) instanceof Admin) && !message.getSender().getId().equals(userId)) {
+                throw new SecurityException("Only the sender or admin can delete a message.");
+            }
+            message.setDeleted(true);
+            message.setText("");
+            message.setEditedAt(LocalDateTime.now());
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void markRegistrationMessagesRead(Integer userId, Integer companyId, Integer registrationId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            findDesktopRegistration(em, userId, companyId, registrationId, LockModeType.PESSIMISTIC_READ);
+            if (!(em.find(User.class, userId) instanceof Manager)) throw new SecurityException("Only participants can mark messages read.");
+            List<RegistrationMessage> messages = em.createQuery("SELECT m FROM RegistrationMessage m WHERE m.registration.id = :id", RegistrationMessage.class)
+                    .setParameter("id", registrationId).getResultList();
+            for (RegistrationMessage message : messages) {
+                em.refresh(message, LockModeType.PESSIMISTIC_WRITE);
+                if (!message.isDeleted() && !message.getReadAt().containsKey(userId)) {
+                    message.getReadAt().put(userId, LocalDateTime.now());
+                }
+            }
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    // MODERATION --------------------------------------------------------------------------------------------------------------------------
+    private void checkAdminAccess(EntityManager em, Integer userId) {
+        User user = userId == null ? null : em.find(User.class, userId);
+        if (!(user instanceof Admin) || user.isBlocked()) throw new SecurityException("Active admin access required.");
+    }
+
+    public List<ProfileComment> getProfileComments(Integer userId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            checkAdminAccess(em, userId);
+            return em.createQuery("SELECT c FROM ProfileComment c JOIN FETCH c.author "
+                            + "LEFT JOIN FETCH c.company LEFT JOIN FETCH c.employee ORDER BY c.createdAt DESC, c.id DESC", ProfileComment.class)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void deleteProfileComment(Integer userId, Integer commentId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            checkAdminAccess(em, userId);
+            ProfileComment comment = commentId == null ? null : em.find(ProfileComment.class, commentId, LockModeType.PESSIMISTIC_WRITE);
+            if (comment == null) throw new IllegalArgumentException("Comment not found.");
+            // Paliekamas irasas ir parent rysys, kad atsakymai nebutu pasalinti.
+            comment.setDeleted(true);
+            comment.setText("");
+            comment.setEditedAt(LocalDateTime.now());
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Review> getReviews(Integer userId) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            checkAdminAccess(em, userId);
+            return em.createQuery("SELECT r FROM Review r JOIN FETCH r.author JOIN FETCH r.registration "
+                            + "LEFT JOIN FETCH r.targetUser LEFT JOIN FETCH r.targetCompany LEFT JOIN FETCH r.targetPet "
+                            + "ORDER BY r.createdAt DESC, r.id DESC", Review.class).getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void changeReviewActive(Integer userId, Integer reviewId, boolean active) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            checkAdminAccess(em, userId);
+            Review review = reviewId == null ? null : em.find(Review.class, reviewId, LockModeType.PESSIMISTIC_WRITE);
+            if (review == null) throw new IllegalArgumentException("Review not found.");
+            review.setActive(active);
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
 
     public List<Registration> getManagerCompanyRegistrations(Integer managerId, Integer companyId) {
         EntityManager em = entityManagerFactory.createEntityManager();
@@ -681,7 +862,7 @@ public class CustomHibernate extends GenericHibernate {
         }
     }
 
-    public void createEditCareService(Integer userId, Integer companyId, Integer serviceId, String name, String description, ServiceType type,
+    public void createEditCareService(Integer userId, Integer companyId, Integer serviceId, String name, String description, ServiceType type, ServiceLocation location,
                                       BigDecimal price, int durationMinutes, boolean active, List<PetType> petTypes, List<PetSize> petSizes,
                                       List<Integer> employeeIds) {
         if (name == null || name.isBlank() || name.trim().length() > 255) {
@@ -690,8 +871,8 @@ public class CustomHibernate extends GenericHibernate {
         if (description != null && description.length() > 2000) {
             throw new IllegalArgumentException("Description cannot exceed 2000 characters.");
         }
-        if (type == null) {
-            throw new IllegalArgumentException("Choose a service type.");
+        if (type == null || location == null) {
+            throw new IllegalArgumentException("Choose a service type and location.");
         }
         if (price == null || price.signum() < 0 || price.compareTo(new BigDecimal("99999999.99")) > 0 || price.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("Price must be between 0 and 99999999.99, with up to 2 decimal places.");
@@ -771,6 +952,7 @@ public class CustomHibernate extends GenericHibernate {
             service.setName(name.trim());
             service.setDescription(description == null ? null : description.trim());
             service.setType(type);
+            service.setLocation(location);
             service.setPrice(price);
             service.setDurationMinutes(durationMinutes);
             service.setActive(active);

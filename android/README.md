@@ -205,5 +205,7 @@ Trumpa demonstravimo eiga:
 6. Įvertink klientą ir gyvūno elgesį. Grįžk klientu ir įvertink darbuotoją arba įmonę.
 7. Profilio komentaruose sukurk klausimą, atsakymą ir atsakymą į atsakymą.
 
-Kursinio desktop dalyje vis dar lieka aptarti vadovo susirašinėjimo ir administravimo
-ekranai. Šis Android etapas jų nepakeičia.
+Desktop pridėti vadovo žinučių, administratoriaus komentarų ir atsiliepimų
+dialogai bei paslaugos vietos / įmonės koordinačių laukai. Naudojimą aprašo
+[API dokumentacijos desktop skyrius](../docs/API.md#desktop-papildymai).
+Bendrą Android ir desktop scenarijų dar reikia patikrinti su tavo MySQL.
