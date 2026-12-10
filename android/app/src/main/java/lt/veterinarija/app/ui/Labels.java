@@ -1,24 +1,39 @@
 package lt.veterinarija.app.ui;
+
 import java.util.*;
+
 import android.content.Context;
 import lt.veterinarija.app.R;
 import lt.veterinarija.app.model.ApiModels.RatingSummary;
 
 public final class Labels {
-    private Labels() {}
-    public static final String[] PET_TYPES={"DOG","CAT","RABBIT","FISH","MOUSE","BIRD","REPTILE","HAMSTER","GUINEA","OTHER"};
-    public static final String[] PET_SIZES={"SMALL","MEDIUM","LARGE"};
-    public static final String[] SERVICE_TYPES={"VETERINARY","GROOMING","WALKING","PET_SITTING","PET_HOTEL","OTHER"};
-    public static final String[] LOCATIONS={"AT_COMPANY","AT_CLIENT","OUTDOORS"};
-    public static final String[] DAYS={"MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"};
-    public static final String[] STATUSES={"PENDING","CONFIRMED","IN_PROGRESS","COMPLETED","CANCELLED"};
-    public static class Choice {
-        public final String code,label;
-        public Choice(String code,String label){this.code=code;this.label=label;}
-        @Override public String toString(){return label;}
+    private Labels() {
     }
+
+    public static final String[] PET_TYPES = {"DOG", "CAT", "RABBIT", "FISH", "MOUSE", "BIRD", "REPTILE", "HAMSTER", "GUINEA", "OTHER"};
+    public static final String[] PET_SIZES = {"SMALL", "MEDIUM", "LARGE"};
+    public static final String[] SERVICE_TYPES = {"VETERINARY", "GROOMING", "WALKING", "PET_SITTING", "PET_HOTEL", "OTHER"};
+    public static final String[] LOCATIONS = {"AT_COMPANY", "AT_CLIENT", "OUTDOORS"};
+    public static final String[] DAYS = {"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"};
+    public static final String[] STATUSES = {"PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED"};
+
+    public static class Choice {
+        public final String code, label;
+
+        public Choice(String code, String label) {
+            this.code = code;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
     public static String name(Context context, String code) {
-        if (code == null) return "–";
+        if (code == null)
+            return "–";
         int resource = switch (code) {
             case "CLIENT" -> R.string.label_client;
             case "VET" -> R.string.label_vet;
@@ -71,21 +86,27 @@ public final class Labels {
         };
         return resource == 0 ? code : context.getString(resource);
     }
-    public static String text(Object value){return value==null||value.toString().trim().isEmpty()?"–":value.toString();}
-    public static String date(String value){return value==null?"–":value.replace('T',' ').replaceAll("(\\.\\d+)?$","");}
+
+    public static String text(Object value) {
+        return value == null || value.toString().trim().isEmpty() ? "–" : value.toString();
+    }
+
+    public static String date(String value) {
+        return value == null ? "–" : value.replace('T', ' ').replaceAll("(\\.\\d+)?$", "");
+    }
+
     public static String rating(Context context, Double average, long count) {
-        return average == null ? context.getString(R.string.not_rated)
-                : context.getString(R.string.rating_summary, average, count);
+        return average == null ? context.getString(R.string.not_rated) : context.getString(R.string.rating_summary, average, count);
     }
 
     public static String rating(Context context, RatingSummary value) {
-        return value == null ? context.getString(R.string.not_rated)
-                : rating(context, value.average, value.count);
+        return value == null ? context.getString(R.string.not_rated) : rating(context, value.average, value.count);
     }
 
     public static String names(Context context, List<String> codes) {
         List<String> values = new ArrayList<>();
-        for (String code : codes) values.add(name(context, code));
+        for (String code : codes)
+            values.add(name(context, code));
         return String.join(", ", values);
     }
 }
