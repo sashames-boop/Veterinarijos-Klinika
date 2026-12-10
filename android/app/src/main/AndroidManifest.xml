@@ -13,7 +13,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".RegisterActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" />
         <activity android:name=".PetsActivity" android:exported="false" />
         <activity android:name=".PetFormActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

@@ -38,6 +38,7 @@ final class ReviewsDialog {
         reviewsTable.getColumns().setAll(List.of(
                 column("ID", 50, Review::getId),
                 column("Registration", 90, review -> review.getRegistration().getId()),
+                column("Author ID", 85, review -> review.getAuthor().getId()),
                 column("Author", 130, review -> review.getAuthor().getName()),
                 column("Target", 100, Review::getTarget),
                 column("Rated person / company", 180, review -> review.getTargetCompany() != null

@@ -18,7 +18,5 @@
         <Button android:id="@+id/loginButton" android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/login"/>
         <Button android:id="@+id/registerButton" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/create_account" style="@style/Widget.AppCompat.Button.Borderless"/>
-        <Button android:id="@+id/serverButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/server_settings" style="@style/Widget.AppCompat.Button.Borderless"/>
     </LinearLayout>
 </ScrollView>

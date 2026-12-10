@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static controller.DialogUtils.dataValidation;
+import static controller.DialogUtils.runAction;
 import static controller.DialogUtils.showError;
 import static controller.DialogUtils.showMessage;
 
@@ -419,6 +420,57 @@ public class UsersController {
         });
     }
 
+
+    // NAUJAS SLAPTAZODIS
+    @FXML
+    private void openPasswordReset() {
+        User user = usersTable.getSelectionModel().getSelectedItem();
+        if (user == null) {
+            showError("Selection required", "Select a user first.");
+            return;
+        }
+        if (admin == null) {
+            showError("Access denied", "Admin access required.");
+            return;
+        }
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Reset password");
+        dialog.setHeaderText("User: " + user.getUsername() + " (ID " + user.getId() + ")");
+        dialog.initOwner(usersTable.getScene().getWindow());
+        ButtonType resetButton = new ButtonType("Reset password", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(resetButton, ButtonType.CANCEL);
+
+        PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("At least 6 characters");
+        PasswordField confirmPasswordField = new PasswordField();
+        confirmPasswordField.setPromptText("Repeat new password");
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("New password:"), passwordField);
+        grid.addRow(1, new Label("Confirm password:"), confirmPasswordField);
+        dialog.getDialogPane().setContent(grid);
+
+        dialog.getDialogPane().lookupButton(resetButton).addEventFilter(ActionEvent.ACTION, event -> {
+            if (!passwordField.getText().equals(confirmPasswordField.getText())) {
+                event.consume();
+                showError("Invalid data", "Passwords do not match.");
+                return;
+            }
+            if (!runAction(() -> custom.resetUserPassword(admin.getId(), user.getId(), passwordField.getText()))) {
+                event.consume();
+            }
+        });
+
+        boolean saved = dialog.showAndWait().orElse(ButtonType.CANCEL) == resetButton;
+        passwordField.clear();
+        confirmPasswordField.clear();
+        if (saved) {
+            refreshUsers();
+            showMessage("Success", "Password reset for " + user.getUsername() + ".");
+        }
+    }
 
     //NAUDOTOJO REDAGAVIMAS
     @FXML

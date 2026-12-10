@@ -32,7 +32,6 @@ public class LoginActivity extends BaseActivity {
             });
         }));
         findViewById(R.id.registerButton).setOnClickListener(v->safe(()->open(RegisterActivity.class)));
-        findViewById(R.id.serverButton).setOnClickListener(v->safe(()->open(SettingsActivity.class)));
     }
     private void home(){
         startActivity(new Intent(this,MainActivity.class).addFlags

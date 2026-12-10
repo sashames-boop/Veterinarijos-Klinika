@@ -533,6 +533,25 @@ public class CustomHibernate extends GenericHibernate {
         if (!(user instanceof Admin) || user.isBlocked()) throw new SecurityException("Active admin access required.");
     }
 
+    public void resetUserPassword(Integer adminId, Integer userId, String newPassword) {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            checkAdminAccess(em, adminId);
+            User user = userId == null ? null : em.find(User.class, userId, LockModeType.PESSIMISTIC_WRITE);
+            if (user == null) throw new IllegalArgumentException("User not found.");
+
+            // Keiciamas tik naujai uzkrauto naudotojo slaptazodis, kiti laukai nelieciami.
+            user.setPassword(Passwords.hash(newPassword));
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
     public List<ProfileComment> getProfileComments(Integer userId) {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {

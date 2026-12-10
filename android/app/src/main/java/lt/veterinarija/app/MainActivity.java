@@ -32,7 +32,6 @@ public class MainActivity extends BaseActivity {
             }
             ui.button(menu,getString(R.string.my_registrations),()->open(RegistrationsActivity.class));
             ui.button(menu,getString(R.string.company_profiles),()->open(CompaniesActivity.class));
-            ui.button(menu,getString(R.string.server_address),()->open(SettingsActivity.class));
             ui.button(menu,getString(R.string.sign_out),()->{
                 request(()->{try{api.request("POST","/logout",null);}catch(java.io.IOException ignored){}finally{session.clearSession();}return true;},r->login());
             });

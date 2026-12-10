@@ -6,8 +6,9 @@
 
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ManagerForm" prefWidth="1000" prefHeight="600" spacing="10">
     <HBox spacing="10">
-        <Button text="Refresh" onAction="#refreshCompanies" />
         <Button text="Sign out" onAction="#logout" />
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Refresh" onAction="#refreshCompanies" />
     </HBox>
 
     <TableView fx:id="companiesTable" VBox.vgrow="ALWAYS" prefHeight="200.0" prefWidth="200.0">

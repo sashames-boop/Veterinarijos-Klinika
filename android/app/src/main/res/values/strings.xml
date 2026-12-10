@@ -7,11 +7,10 @@
     <string name="username">"Username"</string>
     <string name="password">"Password"</string>
     <string name="create_account">"Create a client account"</string>
-    <string name="server_settings">"Server address"</string>
     <string name="login_subtitle">"Find care for your pet or manage your assigned services."</string>
     <string name="empty_list">"No records found."</string>
     <string name="error_server_data">"Could not display server data."</string>
-    <string name="error_connection">"Could not reach the server. Check that the API is running and the server address is correct."</string>
+    <string name="error_connection">"Could not reach the server. Please try again later."</string>
     <string name="error_request">"Could not complete the request."</string>
     <string name="booking_title">"Book a service"</string>
     <string name="booking_no_pet">"You do not have a pet of the required type for this service. Please add your pet first."</string>
@@ -95,7 +94,6 @@
     <string name="my_profile">"My public profile"</string>
     <string name="my_registrations">"My bookings"</string>
     <string name="company_profiles">"Company profiles"</string>
-    <string name="server_address">"Server address"</string>
     <string name="sign_out">"Sign out"</string>
     <string name="pet_create_title">"New pet"</string>
     <string name="pet_edit_title">"Pet details"</string>
@@ -194,10 +192,6 @@
     <string name="clear_filters">"Clear filters"</string>
     <string name="search_filters">"Search filters"</string>
     <string name="apply">"Apply"</string>
-    <string name="server_instructions">"Use http://10.0.2.2:8080/api in the Android emulator. On a phone, use your computer\'s local IP address."</string>
-    <string name="api_address">"API address"</string>
-    <string name="server_change_notice">"Changing the server address signs you out."</string>
-    <string name="server_address_required">"server address"</string>
     <string name="add_work_day">"Add a working day"</string>
     <string name="break_notice">"You can record breaks. Breaks do not block bookings under the agreed simplified rules."</string>
     <string name="no_break">"No break configured."</string>

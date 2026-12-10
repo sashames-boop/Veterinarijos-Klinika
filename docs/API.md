@@ -244,8 +244,21 @@ CustomHibernate tikrina aktyvią rolę ir įmonės / registracijos priklausomyb�
 kiekvienos naujos duomenų operacijos metu. Android pokalbis ir desktop mato
 bendrus įrašus; pakeitimus kitame įrenginyje reikia atnaujinti per Refresh.
 
-Paleidus Maven test vykdomi 10 DesktopFeaturesTest bandymų su atskira H2
+Paleidus Maven test vykdomi 13 DesktopFeaturesTest bandymų su atskira H2
 atminties DB: įmonių ribojimas, blokavimas, žinučių nuosavybė ir perskaitymo
-laikai, komentarų atsakymų išsaugojimas, atsiliepimų aktyvumas ir paslaugos vieta.
+laikai, komentarų atsakymų išsaugojimas, atsiliepimų aktyvumas, paslaugos vieta ir
+slaptažodžio atkūrimo teisės bei BCrypt saugojimas.
 H2 yra tik test priklausomybė; tavo MySQL bandymuose nenaudojama.
 JavaFX langų ir Android tarpusavio veikimą dar patikrink rankiniu būdu.
+
+
+### Slaptažodžio atkūrimas desktop
+
+Administratoriaus Users skirtuke pasirink naudotoją ir spausk Reset password.
+Naujas slaptažodis įvedamas du kartus; seno slaptažodžio nereikia.
+UsersController parodo dialogą, o CustomHibernate.resetUserPassword iš naujo
+patikrina aktyvų administratorių ir įrašo tik pasirinkto naudotojo slaptažodį.
+Naudojamas bendras Passwords.hash: bent 6 simboliai ir ne daugiau kaip 72 UTF-8
+baitai; DB saugomas BCrypt hash. Galima atkurti visų rolių paskyras, taip pat
+savo administratoriaus slaptažodį. Kiti paskyros laukai ir blokavimas nesikeičia.
+Veiksmas pakeičia kito prisijungimo slaptažodį; jau aktyvių sesijų neuždaro.

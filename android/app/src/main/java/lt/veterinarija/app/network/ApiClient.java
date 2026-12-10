@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public final class ApiClient {
+    // Kurejo nustatomas adresas. Naudotojai jo programeles languose nekeicia.
+    public static final String BASE_URL = "http://10.0.2.2:8080/api";
     public static final Gson GSON = new Gson();
     private final SessionStore session;
     public ApiClient(SessionStore session) { this.session = session; }

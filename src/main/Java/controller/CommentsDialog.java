@@ -38,6 +38,7 @@ final class CommentsDialog {
         commentsTable.getColumns().setAll(List.of(
                 column("ID", 50, ProfileComment::getId),
                 column("Parent ID", 75, comment -> comment.getParent() == null ? null : comment.getParent().getId()),
+                column("Author ID", 85, comment -> comment.getAuthor().getId()),
                 column("Author", 150, comment -> comment.getAuthor().getName()),
                 column("Profile", 200, comment -> comment.getCompany() != null ? "Company: " + comment.getCompany().getName()
                         : "Employee: " + comment.getEmployee().getName()),

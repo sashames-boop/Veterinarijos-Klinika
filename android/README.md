@@ -41,11 +41,18 @@ Gradle, SDK ir AVD aplankų į repozitoriją kopijuoti nereikia.
 
 ## Serverio adresas
 
-Prisijungimo ekrane yra „Server address“:
-- Android emuliatorius: http://10.0.2.2:8080/api.
-- Tikras telefonas: http://KOMPIUTERIO_VIETINIS_IP:8080/api.
-- Keisti vieną adresą pakanka; keliuose Java failuose jo taisyti nereikia.
-- Pakeitus serverį vietinė sesija išvaloma.
+Naudotojų ekranuose serverio adreso keitimo nėra. Adresą kūrėjas nustato
+vienoje vietoje: network/ApiClient.java konstantoje BASE_URL.
+
+- Android emuliatoriui palik http://10.0.2.2:8080/api.
+- Tikram telefonui įrašyk http://KOMPIUTERIO_VIETINIS_IP:8080/api ir iš naujo
+  surink bei paleisk programėlę.
+- SessionManager.getBaseUrl grąžina kode nustatytą adresą; senas base_url
+  naudotojo nustatymas pašalinamas automatiškai atidarius atnaujintą programėlę.
+- api_url nustatymuose tik pažymi, kuriam serveriui priklauso sesija. Pasikeitus
+  kūrėjo nustatytam adresui ankstesnis naudotojas ir slapukas išvalomi.
+- Neteisingą adresą įrašiusiems naudotojams programėlės duomenų rankiniu būdu
+  valyti nereikia; pakanka paleisti atnaujintą versiją ir prisijungti iš naujo.
 
 Tikram telefonui backend paleidimo konfigūracijoje nustatyk SERVER_ADDRESS=0.0.0.0,
 nes dabar jis pagal nutylėjimą klausosi 127.0.0.1. Telefonas ir kompiuteris turi
@@ -71,9 +78,9 @@ Mygtukų matomumas padeda naudotojui, o tikrąsias teises kiekvienai operacijai 
 
 ## Ekranai
 
-- LoginActivity / RegisterActivity / SettingsActivity – prisijungimas, kliento paskyra, serveris.
+- LoginActivity / RegisterActivity – prisijungimas ir kliento paskyros sukūrimas.
 - MainActivity – meniu pagal rolę, šviežia paskyros patikra per /me.
-  Serverio adresą ir atsijungimą galima pasiekti ir kai serveris nepasiekiamas.
+  Atsijungimas veikia ir kai serveris nepasiekiamas.
 - PetsActivity / PetFormActivity – savo augintinių CRUD.
 - ServicesActivity – paieška su visais reikalavimuose išvardytais kriterijais ir rikiavimu.
 - ServiceDetailsActivity – paslauga, gyvūnų rūšys / dydžiai, darbuotojai ir profiliai.
@@ -177,7 +184,7 @@ nedarbo intervalų. Visa paslauga neprivalo baigtis iki darbuotojo darbo pabaigo
 ## Patikrinimas ir demonstravimas
 
 Patikrintas rezultatas: assembleDebug, testDebugUnitTest ir lintDebug praėjo.
-37 testai sėkmingi; ekranų bandymai vykdyti SDK 26 (Android 8.0) ir SDK 34
+39 testai sėkmingi; ekranų bandymai vykdyti SDK 26 (Android 8.0) ir SDK 34
 (Android 14) aplinkose. Lint: 0 klaidų; lieka rekomendaciniai įspėjimai apie
 naujesnes bibliotekas, teksto formatavimą ir maketus. APK parašas patikrintas.
 
@@ -186,7 +193,9 @@ Automatiniai testai:
   pasibaigusi sesija, klaidos, 204, multipart, senos užklausos po atsijungimo.
 - RulesTest – filtrai, teisės ir 10 000 komentarų gylio grandinė.
 - ScreenTest – Robolectric Android aplinkoje tikri ekranai, sesijos išsaugojimas,
-  prisijungimas, rezervavimo duomenys ir vykdymo išsaugojimas prieš užbaigimą.
+  prisijungimas po seno blogo serverio nustatymo, adreso keitimo nebuvimas
+  klientų / darbuotojų ekranuose, rezervavimo duomenys ir vykdymo išsaugojimas
+  prieš užbaigimą.
 - EnglishUiTest – angliški tekstai ir dialogų kontekstas, kai įrenginio kalba
   lietuviška; nepakitusi telefono kalba ir API enum kodai.
 - Android Lint – SDK suderinamumas, XML ir Android API naudojimas.

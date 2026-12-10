@@ -52,7 +52,7 @@ public class ServicesActivity extends BaseActivity {
         codes.put("sort",ui.codes(form,"sort",getString(R.string.sort_by),new String[]{"name","price","priceDesc","distance","rating","popularity"},false));
         for(var entry:fields.entrySet())entry.getValue().setText(filters.get(entry.getKey()));
         for(var entry:codes.entrySet())ui.selectCode(entry.getValue(),filters.getOrDefault(entry.getKey(),""));
-        ui.label(form,getString(R.string.filter_instructions));
+//        ui.label(form,getString(R.string.filter_instructions));
         ui.button(form,getString(R.string.clear_filters),()->{
             for(EditText field:fields.values())field.setText("");
             for(Spinner spinner:codes.values())spinner.setSelection(0);

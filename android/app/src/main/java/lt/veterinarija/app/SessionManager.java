@@ -5,15 +5,26 @@ import android.content.SharedPreferences;
 import com.google.gson.Gson;
 import lt.veterinarija.app.model.ApiModels.User;
 import lt.veterinarija.app.network.SessionStore;
+import lt.veterinarija.app.network.ApiClient;
 
 //issaugoma paskyra ir sesija
 public final class SessionManager implements SessionStore {
     private final SharedPreferences preferences;
     private final Gson gson = new Gson();
+    private final String baseUrl;
     private int generation;
 
     public SessionManager(Context context) {
+        this(context, ApiClient.BASE_URL);
+    }
+    // Testai gali naudoti atskira bandomaji serveri be nustatymo naudotoju sasajoje.
+    SessionManager(Context context, String baseUrl) {
+        this.baseUrl = ApiClient.normalizeBaseUrl(baseUrl);
         preferences = context.getApplicationContext().getSharedPreferences("user_session", Context.MODE_PRIVATE);
+        String previousUrl = preferences.getString("api_url", preferences.getString("base_url", ""));
+        if (!this.baseUrl.equals(previousUrl)) clearSession();
+        // Senas naudotojo nustatymas pasalinamas. api_url tik susieja sesija su serveriu.
+        preferences.edit().remove("base_url").putString("api_url", this.baseUrl).apply();
     }
     public synchronized void saveUser(User user) {
         if (user == null || user.id <= 0) throw new IllegalArgumentException("Invalid server response.");
@@ -26,7 +37,7 @@ public final class SessionManager implements SessionStore {
         } catch (RuntimeException e) { clearSession(); return null; }
     }
     @Override public synchronized String getCookie() { return preferences.getString("cookie", ""); }
-    @Override public synchronized String getBaseUrl() { return preferences.getString("base_url", "http://10.0.2.2:8080/api"); }
+    @Override public synchronized String getBaseUrl() { return baseUrl; }
     @Override public synchronized int generation() { return generation; }
     @Override public synchronized void saveCookie(String cookie, int requestGeneration) {
         if (generation == requestGeneration) preferences.edit().putString("cookie", cookie).apply();
@@ -34,10 +45,5 @@ public final class SessionManager implements SessionStore {
     @Override public synchronized void clearSession() {
         generation++;
         preferences.edit().remove("user").remove("cookie").apply();
-    }
-    public synchronized void setBaseUrl(String value) {
-        String normalized = lt.veterinarija.app.network.ApiClient.normalizeBaseUrl(value);
-        clearSession();
-        preferences.edit().putString("base_url", normalized).apply();
     }
 }

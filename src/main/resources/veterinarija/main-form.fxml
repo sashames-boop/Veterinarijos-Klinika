@@ -5,12 +5,13 @@
 <?import javafx.scene.effect.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox prefHeight="580" prefWidth="1020" spacing="10" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.MainForm">
+<VBox prefHeight="580" prefWidth="1120" spacing="10" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.MainForm">
     <HBox alignment="CENTER_LEFT" spacing="10">
 <!--        <Button text="Refresh" onAction="#refresh" />-->
         <Button fx:id="logoutButton" text="Sign out" onAction="#logout" />
-        <Button text="Comments" onAction="#openComments" />
-        <Button text="Reviews" onAction="#openReviews" />
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button  text="Comments" onAction="#openComments" />
+        <Button  text="Reviews" onAction="#openReviews" />
     </HBox>
 
     <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
